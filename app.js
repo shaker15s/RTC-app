@@ -50,6 +50,27 @@ function esc(s) { return SEC.esc(s); }
 function setEl(id, v) { UI.setEl(id, v); }
 
 /* ═══════════════ Navigation + guards ═══════════════ */
+function getActiveScreenFocusTarget(screenEl) {
+  var screen = screenEl || document.querySelector('.screen.active');
+  if (!screen) return document.getElementById('main-content');
+  var headings = screen.querySelectorAll('h1, h2');
+  for (var i = 0; i < headings.length; i++) {
+    var h = headings[i];
+    if (h.closest('.hidden')) continue;
+    var step = h.closest('.onb-step');
+    if (step && !step.classList.contains('active')) continue;
+    return h;
+  }
+  return screen.querySelector('.scr-body, .scr-body-full') || screen || document.getElementById('main-content');
+}
+
+function focusActiveScreenContent(screenEl) {
+  var target = getActiveScreenFocusTarget(screenEl);
+  if (!target) return;
+  if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+  try { target.focus({ preventScroll: false }); } catch (e) { try { target.focus(); } catch (e2) {} }
+}
+
 function showScreenEl(id) {
   var el = document.getElementById('screen-' + id);
   document.querySelectorAll('.screen').forEach(function (screen) {
@@ -59,8 +80,10 @@ function showScreenEl(id) {
     try { screen.inert = !active; } catch (e) {}
   });
   if (el) {
-    var title = el.querySelector('h1, h2');
+    var focusTarget = getActiveScreenFocusTarget(el);
+    var title = (focusTarget && /^H[1-6]$/.test(focusTarget.tagName)) ? focusTarget : el.querySelector('h1, h2');
     document.title = (title ? title.textContent.trim() + ' — ' : '') + 'مسار RTC';
+    if (focusTarget && !focusTarget.hasAttribute('tabindex')) focusTarget.setAttribute('tabindex', '-1');
   }
   currentScreenId = id;
   var body = el && el.querySelector('.scr-body, .scr-body-full');
@@ -377,19 +400,17 @@ function fillOnbFromAuth() {
 }
 
 function clearFieldError(iid, eid) {
-  document.getElementById(iid) && document.getElementById(iid).classList.remove('bad');
-  document.getElementById(eid) && document.getElementById(eid).classList.remove('show');
+  UI.clearFieldError(iid, eid);
 }
-function setFieldError(iid, eid) {
-  document.getElementById(iid) && document.getElementById(iid).classList.add('bad');
-  document.getElementById(eid) && document.getElementById(eid).classList.add('show');
+function setFieldError(iid, eid, message) {
+  UI.setFieldError(iid, eid, message);
 }
 
 function triggerBranchPickerOnb() {
   openBranchPicker(document.getElementById('onb-address') && document.getElementById('onb-address').value, function (id, label) {
     var h = document.getElementById('onb-address'); if (h) h.value = id;
     var tEl = document.getElementById('onb-branch-lbl'); if (tEl) tEl.textContent = label;
-    var err = document.getElementById('err-branch'); if (err) err.classList.remove('show');
+    clearFieldError('onb-branch-card', 'err-branch');
   });
 }
 
@@ -421,12 +442,12 @@ async function submitProfile(el) {
   if (phoneEl.value !== phone) phoneEl.value = phone;
   var branchId = (branchEl && branchEl.value) || '';
   clearFieldError('onb-name', 'err-name'); clearFieldError('onb-phone', 'err-phone');
-  var branchErr = document.getElementById('err-branch'); if (branchErr) branchErr.classList.remove('show');
+  clearFieldError('onb-branch-card', 'err-branch');
   var ok = true;
   if (name.split(/\s+/).filter(Boolean).length < 3 || name.length < 6) { setFieldError('onb-name', 'err-name'); ok = false; }
   if (!/^01[0125][0-9]{8}$/.test(phone)) { setFieldError('onb-phone', 'err-phone'); ok = false; }
   if (!SEC.isUuid(branchId) || !_branches.some(function (branch) { return branch.id === branchId; })) {
-    if (branchErr) branchErr.classList.add('show'); ok = false;
+    setFieldError('onb-branch-card', 'err-branch'); ok = false;
   }
   if (!ok) { toast('راجع الاسم ورقم الموبايل واختر الفرع', 'err'); return; }
   if (!CURRENT_USER) { toast(t('needLogin'), 'err'); nextOnbStep(1); return; }
@@ -765,8 +786,8 @@ async function renderCourseDetail() {
       }).join('') : UI.emptyState('ph-users', 'لا مجموعات بعد', 'ترقب الافتتاح')) +
       '<div class="sec-t mt-4">قيّم الدورة</div>' +
       '<div class="card p-3 flex flex-col gap-2"><div class="flex gap-1" id="rate-stars">' +
-        [1, 2, 3, 4, 5].map(function (n) { return '<button class="text-2xl" onclick="submitRating(' + n + ')">☆</button>'; }).join('') +
-      '</div><textarea class="inp" id="rate-comment" rows="2" placeholder="تعليق اختياري (يظهر للمشرف)"></textarea></div>' +
+        [1, 2, 3, 4, 5].map(function (n) { return '<button type="button" class="text-2xl" aria-label="تقييم ' + n + ' من 5" onclick="submitRating(' + n + ')">☆</button>'; }).join('') +
+      '</div>' + UI.field({ id: 'rate-comment', label: 'تعليق اختياري على الدورة', srOnly: true, bare: true, control: '<textarea class="inp" id="rate-comment" rows="2" placeholder="تعليق اختياري (يظهر للمشرف)"></textarea>' }) + '</div>' +
       (d.ratings.length ? '<div class="sec-t mt-3">آراء الزملاء</div>' + d.ratings.map(function (r) {
         return '<div class="card p-3 mb-2 text-xs"><div class="font-bold">★ ' + r.rating + '/5</div><div class="text-muted mt-1">' + esc(r.comment || '') + '</div></div>';
       }).join('') : '');
@@ -924,7 +945,7 @@ function openVerifyCertModal() {
     '<div class="modal-sheet text-right max-w-md mx-auto flex flex-col gap-4" style="border-radius:28px"><div class="modal-handle"></div>' +
     '<div class="flex items-center gap-3 border-b border-line pb-3"><div class="w-10 h-10 rounded-xl bg-primary-soft text-primary flex items-center justify-center"><i class="ph-bold ph-shield-check"></i></div>' +
     '<div><h3 class="text-base font-bold">التحقق من الشهادة</h3><p class="text-xs text-muted">أدخل الرقم التسلسلي — بلا بيانات حساسة أخرى</p></div></div>' +
-    '<input class="inp font-mono" id="vc-code" dir="ltr" placeholder="RTC-XXXXXXXXXX" style="text-align:left">' +
+    UI.field({ id: 'vc-code', label: 'الرقم التسلسلي للشهادة', srOnly: true, bare: true, control: '<input class="inp font-mono" id="vc-code" dir="ltr" placeholder="RTC-XXXXXXXXXX" style="text-align:left">' }) +
     '<div id="vc-result"></div>' +
     '<div class="flex gap-2"><button class="btn btn-soft btn-mid flex-1" data-close>إغلاق</button>' +
     '<button class="btn btn-primary btn-mid flex-1" onclick="verifyCertCode()"><i class="ph-bold ph-magnifying-glass"></i> تحقق</button></div></div>',
@@ -1180,7 +1201,7 @@ function renderCheckin() {
     '<div class="card p-4 flex flex-col gap-3"><div class="checkin-visual"><i class="ph-duotone ph-qr-code"></i></div><p class="text-xs text-muted text-center">امسح QR المعروض عند المتطوع، أو أدخل رمز المحاضرة يدويًا.</p>' +
     '<button class="btn btn-teal btn-big" onclick="scanCheckinQr(this)" data-busy-label="جارٍ التسجيل"><i class="ph-bold ph-camera"></i> مسح QR بالكاميرا</button>' +
     '<div class="checkin-divider"><span>أو أدخل الرمز</span></div>' +
-    '<input class="inp font-mono text-center text-xl tracking-widest" id="ci-code" maxlength="12" dir="ltr" autocomplete="one-time-code" placeholder="ABC123" style="text-transform:uppercase">' +
+    UI.field({ id: 'ci-code', label: 'رمز المحاضرة', srOnly: true, bare: true, control: '<input class="inp font-mono text-center text-xl tracking-widest" id="ci-code" maxlength="12" dir="ltr" autocomplete="one-time-code" placeholder="ABC123" style="text-transform:uppercase">' }) +
     '<button class="btn btn-primary btn-big" data-act="doCheckin" data-busy-label="جاري التسجيل"><i class="ph-bold ph-check-circle"></i> تأكيد حضوري</button></div>';
 }
 
@@ -1229,9 +1250,9 @@ async function renderExcuseForm() {
     }).join('');
     box.innerHTML =
       '<div class="card p-4 flex flex-col gap-3">' +
-      '<label class="lbl">المجموعة</label><select class="inp" id="ex-batch">' + opts + '</select>' +
-      '<label class="lbl">سبب العذر</label><textarea class="inp" id="ex-reason" rows="3" placeholder="مثال: ظرف صحي طارئ مع تقرير"></textarea>' +
-      '<label class="lbl">مرفق اختياري</label><input type="file" id="ex-file" class="inp" style="padding-top:12px">' +
+      UI.field({ id: 'ex-batch', label: 'المجموعة', bare: true, control: '<select class="inp" id="ex-batch">' + opts + '</select>' }) +
+      UI.field({ id: 'ex-reason', label: 'سبب العذر', bare: true, control: '<textarea class="inp" id="ex-reason" rows="3" placeholder="مثال: ظرف صحي طارئ مع تقرير"></textarea>' }) +
+      UI.field({ id: 'ex-file', label: 'مرفق اختياري', bare: true, control: '<input type="file" id="ex-file" class="inp" style="padding-top:12px">' }) +
       '<button class="btn btn-primary btn-mid" data-act="submitExcuse" data-busy-label="جاري الإرسال"><i class="ph-bold ph-paper-plane-tilt"></i> إرسال الطلب</button></div>' +
       '<div class="sec-t mt-4">طلباتك السابقة</div>' +
       (mine.length ? mine.map(function (x) {
@@ -1311,8 +1332,8 @@ async function openBatchDetail(batchId) {
     var c = _currentBatch.courses || {};
     var isStaff = CURRENT_PROFILE && (CURRENT_PROFILE.role === 'admin' || CURRENT_PROFILE.role === 'volunteer');
     screen.innerHTML =
-      '<div class="glass-header"><div class="hdr"><button class="icon-btn" onclick="pop()"><i class="ph ph-arrow-right"></i></button>' +
-      '<h1 class="text-sm font-bold">' + esc(_currentBatch.name) + '</h1><span class="status-chip st-a">' + _batchStudents.length + ' طالب</span></div></div>' +
+      '<header class="glass-header"><div class="hdr"><button class="icon-btn" onclick="pop()" aria-label="رجوع"><i class="ph ph-arrow-right"></i></button>' +
+      '<h1 class="text-sm font-bold">' + esc(_currentBatch.name) + '</h1><span class="status-chip st-a">' + _batchStudents.length + ' طالب</span></div></header>' +
       '<div class="scr-body" id="vbd-body">' +
       '<div class="grad-hero p-4 rounded-3xl text-white shadow-xl mb-4"><div class="text-lg font-bold">' + esc(c.title || _currentBatch.name) + '</div>' +
       '<div class="text-xs text-white/80 mt-1">' + esc(formatBatchSchedule(_currentBatch)) + '</div></div>' +
@@ -1326,7 +1347,7 @@ async function openBatchDetail(batchId) {
       (_batchStudents.length ? '<button class="btn btn-teal btn-big w-full mt-3" data-act="saveAttendance" data-busy-label="جاري الحفظ"><i class="ph-bold ph-floppy-disk"></i> حفظ الحضور</button>' +
         '<button class="btn btn-soft btn-mid w-full mt-2" onclick="openReportModal()">تقرير المحاضرة</button>' : '') +
       '</div>';
-    document.getElementById('app').appendChild(screen);
+    (document.getElementById('main-content') || document.getElementById('app')).appendChild(screen);
     push('v-batch-detail');
   } catch (e) { toast(UI.humanError(e), 'err'); }
 }
@@ -1340,10 +1361,10 @@ function rosterHTML(isStaff) {
       '<div class="flex-1"><div class="text-sm font-bold">' + esc(prof.full_name || '—') + '</div>' +
       '<div class="text-[11px] text-muted" dir="ltr">' + esc(phone) + ' · ' + (e.sessions_done || 0) + ' محاضرة</div></div>' +
       '<div class="flex gap-1.5">' +
-      '<button class="roster-chk" id="att-p-' + esc(prof.id) + '" onclick="setAttendance(\'' + esc(prof.id) + '\',\'present\')"><i class="ph-bold ph-check"></i></button>' +
-      '<button class="roster-chk" id="att-l-' + esc(prof.id) + '" onclick="setAttendance(\'' + esc(prof.id) + '\',\'late\')">⏰</button>' +
-      '<button class="roster-chk" id="att-a-' + esc(prof.id) + '" onclick="setAttendance(\'' + esc(prof.id) + '\',\'absent\')"><i class="ph-bold ph-x" style="color:var(--red)"></i></button>' +
-      '<button class="roster-chk" id="att-e-' + esc(prof.id) + '" onclick="setAttendance(\'' + esc(prof.id) + '\',\'excused\')"><i class="ph-bold ph-first-aid"></i></button>' +
+      '<button class="roster-chk" id="att-p-' + esc(prof.id) + '" aria-label="حاضر" onclick="setAttendance(\'' + esc(prof.id) + '\',\'present\')"><i class="ph-bold ph-check"></i></button>' +
+      '<button class="roster-chk" id="att-l-' + esc(prof.id) + '" aria-label="متأخر" onclick="setAttendance(\'' + esc(prof.id) + '\',\'late\')">⏰</button>' +
+      '<button class="roster-chk" id="att-a-' + esc(prof.id) + '" aria-label="غائب" onclick="setAttendance(\'' + esc(prof.id) + '\',\'absent\')"><i class="ph-bold ph-x" style="color:var(--red)"></i></button>' +
+      '<button class="roster-chk" id="att-e-' + esc(prof.id) + '" aria-label="بعذر" onclick="setAttendance(\'' + esc(prof.id) + '\',\'excused\')"><i class="ph-bold ph-first-aid"></i></button>' +
       '</div></div>';
   }).join('');
 }
@@ -1429,9 +1450,9 @@ async function issueCerts() {
 function openNotifyBatchModal(batchId) {
   UI.openSheet(
     '<div class="modal-sheet flex flex-col gap-3"><div class="modal-handle"></div><h3 class="text-base font-bold">تنبيه طلاب المجموعة</h3>' +
-    '<select class="inp" id="nb-type"><option value="postponed">تأجيل</option><option value="cancelled">إلغاء</option><option value="announcement">إعلان</option></select>' +
-    '<input class="inp" id="nb-title" value="تنبيه هام بشأن المحاضرة">' +
-    '<textarea class="inp" id="nb-msg" rows="3" placeholder="التفاصيل والموعد البديل"></textarea>' +
+    UI.field({ id: 'nb-type', label: 'نوع التنبيه', srOnly: true, bare: true, control: '<select class="inp" id="nb-type"><option value="postponed">تأجيل</option><option value="cancelled">إلغاء</option><option value="announcement">إعلان</option></select>' }) +
+    UI.field({ id: 'nb-title', label: 'عنوان التنبيه', srOnly: true, bare: true, control: '<input class="inp" id="nb-title" value="تنبيه هام بشأن المحاضرة">' }) +
+    UI.field({ id: 'nb-msg', label: 'نص التنبيه', srOnly: true, bare: true, control: '<textarea class="inp" id="nb-msg" rows="3" placeholder="التفاصيل والموعد البديل"></textarea>' }) +
     '<div class="flex gap-2"><button class="btn btn-soft btn-mid flex-1" data-close>إلغاء</button>' +
     '<button class="btn btn-primary btn-mid flex-1" onclick="sendBatchNotice(\'' + esc(batchId) + '\')">إرسال</button></div></div>',
     'modal-notify-batch'
@@ -1454,9 +1475,9 @@ function openReportModal() {
   if (!_currentSession) { toast('ابدأ محاضرة اليوم أولاً', 'info'); return; }
   UI.openSheet(
     '<div class="modal-sheet flex flex-col gap-3"><div class="modal-handle"></div><h3 class="font-bold">تقرير المحاضرة</h3>' +
-    '<textarea class="inp" id="rp-sum" rows="3" placeholder="ملخص ما تم شرحه"></textarea>' +
-    '<label class="lbl">مستوى الفهم (1-5)</label><input class="inp" id="rp-und" type="number" min="1" max="5" value="4">' +
-    '<label class="lbl">التفاعل (1-5)</label><input class="inp" id="rp-eng" type="number" min="1" max="5" value="4">' +
+    UI.field({ id: 'rp-sum', label: 'ملخص ما تم شرحه', srOnly: true, bare: true, control: '<textarea class="inp" id="rp-sum" rows="3" placeholder="ملخص ما تم شرحه"></textarea>' }) +
+    UI.field({ id: 'rp-und', label: 'مستوى الفهم (1-5)', bare: true, control: '<input class="inp" id="rp-und" type="number" min="1" max="5" value="4">' }) +
+    UI.field({ id: 'rp-eng', label: 'التفاعل (1-5)', bare: true, control: '<input class="inp" id="rp-eng" type="number" min="1" max="5" value="4">' }) +
     '<div class="flex gap-2"><button class="btn btn-soft flex-1" data-close>إلغاء</button>' +
     '<button class="btn btn-primary flex-1" onclick="saveReport()">حفظ التقرير</button></div></div>'
   );
@@ -1479,7 +1500,7 @@ function openStudentFile(id) {
     '<div class="modal-sheet flex flex-col gap-3"><div class="modal-handle"></div>' +
     '<div class="flex items-center gap-3"><div class="avatar w-14 h-14">' + UI.avatarHTML(p) + '</div><div><div class="font-bold">' + esc(p.full_name) + '</div>' +
     '<div class="text-xs text-muted" dir="ltr">' + esc(phone) + '</div><div class="text-xs">' + (p.points || 0) + ' نقطة · سلسلة ' + (p.streak || 0) + '</div></div></div>' +
-    '<textarea class="inp" id="pn-body" rows="3" placeholder="ملاحظة خاصة (لا يراها الطالب)"></textarea>' +
+    UI.field({ id: 'pn-body', label: 'ملاحظة خاصة عن الطالب', srOnly: true, bare: true, control: '<textarea class="inp" id="pn-body" rows="3" placeholder="ملاحظة خاصة (لا يراها الطالب)"></textarea>' }) +
     '<button class="btn btn-primary btn-mid" onclick="saveNote(\'' + esc(p.id) + '\')">حفظ الملاحظة</button></div>'
   );
 }
@@ -1517,13 +1538,19 @@ async function openAddBatchModal() {
   var bOpts = _branches.map(function (b) { return '<option value="' + esc(b.id) + '">' + esc(b.name_ar) + '</option>'; }).join('');
   UI.openSheet(
     '<div class="modal-sheet flex flex-col gap-3"><div class="modal-handle"></div><h3 class="font-bold">مجموعة جديدة</h3>' +
-    '<label class="lbl">الدورة</label><select class="inp" id="nb-course">' + cOpts + '</select>' +
-    '<label class="lbl">اسم المجموعة</label><input class="inp" id="nb-title" maxlength="120" placeholder="مثال: المجموعة المسائية A">' +
-    '<label class="lbl">الفرع</label><select class="inp" id="nb-branch">' + bOpts + '</select>' +
-    '<div class="grid grid-cols-2 gap-2"><div><label class="lbl">البداية</label><input class="inp" id="nb-start" type="datetime-local"></div><div><label class="lbl">النهاية المتوقعة</label><input class="inp" id="nb-end" type="datetime-local"></div></div>' +
-    '<div class="grid grid-cols-2 gap-2"><div><label class="lbl">نمط الحضور</label><select class="inp" id="nb-mode"><option value="offline">حضوري</option><option value="online">أونلاين</option><option value="hybrid">هجين</option></select></div><div><label class="lbl">القاعة/المكان</label><input class="inp" id="nb-location" maxlength="180" placeholder="قاعة 2"></div></div>' +
-    '<label class="lbl">رابط الاجتماع — للأونلاين فقط</label><input class="inp" id="nb-meeting" type="url" dir="ltr" placeholder="https://...">' +
-    '<label class="lbl">وصف متكرر للمواعيد</label><div class="grid grid-cols-2 gap-2"><input class="inp" id="nb-schedule" maxlength="100" placeholder="السبت والثلاثاء"><input class="inp" id="nb-time" maxlength="80" placeholder="6:00 مساءً"></div>' +
+    UI.field({ id: 'nb-course', label: 'الدورة', bare: true, control: '<select class="inp" id="nb-course">' + cOpts + '</select>' }) +
+    UI.field({ id: 'nb-title', label: 'اسم المجموعة', bare: true, control: '<input class="inp" id="nb-title" maxlength="120" placeholder="مثال: المجموعة المسائية A">' }) +
+    UI.field({ id: 'nb-branch', label: 'الفرع', bare: true, control: '<select class="inp" id="nb-branch">' + bOpts + '</select>' }) +
+    '<div class="grid grid-cols-2 gap-2">' +
+      UI.field({ id: 'nb-start', label: 'البداية', control: '<input class="inp" id="nb-start" type="datetime-local">' }) +
+      UI.field({ id: 'nb-end', label: 'النهاية المتوقعة', control: '<input class="inp" id="nb-end" type="datetime-local">' }) +
+    '</div>' +
+    '<div class="grid grid-cols-2 gap-2">' +
+      UI.field({ id: 'nb-mode', label: 'نمط الحضور', control: '<select class="inp" id="nb-mode"><option value="offline">حضوري</option><option value="online">أونلاين</option><option value="hybrid">هجين</option></select>' }) +
+      UI.field({ id: 'nb-location', label: 'القاعة/المكان', control: '<input class="inp" id="nb-location" maxlength="180" placeholder="قاعة 2">' }) +
+    '</div>' +
+    UI.field({ id: 'nb-meeting', label: 'رابط الاجتماع — للأونلاين فقط', bare: true, control: '<input class="inp" id="nb-meeting" type="url" dir="ltr" placeholder="https://...">' }) +
+    '<label class="lbl" for="nb-schedule">وصف متكرر للمواعيد</label><div class="grid grid-cols-2 gap-2"><input class="inp" id="nb-schedule" maxlength="100" placeholder="السبت والثلاثاء"><div><label class="sr-only" for="nb-time">وقت المحاضرة</label><input class="inp" id="nb-time" maxlength="80" placeholder="6:00 مساءً"></div></div>' +
     '<div class="flex gap-2"><button class="btn btn-soft flex-1" data-close>إلغاء</button><button class="btn btn-teal flex-1" onclick="saveNewBatch()">إنشاء</button></div></div>',
     'modal-add-batch'
   );
@@ -1766,13 +1793,19 @@ async function openEditCourseModal(courseId) {
   }).join('');
   UI.openSheet(
     '<div class="modal-sheet flex flex-col gap-3"><div class="modal-handle"></div><h3 class="font-bold">تعديل الدورة</h3>' +
-    '<label class="lbl">عنوان الدورة</label><input class="inp" id="ec-title" maxlength="160" value="' + esc(course.title) + '">' +
-    '<div class="grid grid-cols-2 gap-2"><div><label class="lbl">التصنيف</label><input class="inp" id="ec-cat" maxlength="80" value="' + esc(course.category || '') + '"></div><div><label class="lbl">المستوى</label><input class="inp" id="ec-level" maxlength="50" value="' + esc(course.level || 'الكل') + '"></div></div>' +
-    '<div class="grid grid-cols-2 gap-2"><div><label class="lbl">عدد المحاضرات</label><input class="inp" id="ec-sessions" type="number" min="1" max="100" value="' + (course.sessions_count || 8) + '"></div><div><label class="lbl">سعة المجموعة</label><input class="inp" id="ec-max" type="number" min="1" max="500" value="' + (course.max_students || 30) + '"></div></div>' +
-    '<label class="lbl">الفرع</label><select class="inp" id="ec-branch">' + bOpts + '</select>' +
-    '<label class="lbl">الوصف</label><textarea class="inp" id="ec-desc" rows="3" maxlength="1500">' + esc(course.description || '') + '</textarea>' +
-    '<label class="lbl">المتطلبات</label><textarea class="inp" id="ec-req" rows="2" maxlength="1000">' + esc(course.requirements || '') + '</textarea>' +
-    '<label class="lbl">مخرجات التعلّم — مخرج في كل سطر</label><textarea class="inp" id="ec-outcomes" rows="4" maxlength="1600">' + esc((Array.isArray(course.learning_outcomes) ? course.learning_outcomes : []).join('\n')) + '</textarea>' +
+    UI.field({ id: 'ec-title', label: 'عنوان الدورة', bare: true, control: '<input class="inp" id="ec-title" maxlength="160" value="' + esc(course.title) + '">' }) +
+    '<div class="grid grid-cols-2 gap-2">' +
+      UI.field({ id: 'ec-cat', label: 'التصنيف', control: '<input class="inp" id="ec-cat" maxlength="80" value="' + esc(course.category || '') + '">' }) +
+      UI.field({ id: 'ec-level', label: 'المستوى', control: '<input class="inp" id="ec-level" maxlength="50" value="' + esc(course.level || 'الكل') + '">' }) +
+    '</div>' +
+    '<div class="grid grid-cols-2 gap-2">' +
+      UI.field({ id: 'ec-sessions', label: 'عدد المحاضرات', control: '<input class="inp" id="ec-sessions" type="number" min="1" max="100" value="' + (course.sessions_count || 8) + '">' }) +
+      UI.field({ id: 'ec-max', label: 'سعة المجموعة', control: '<input class="inp" id="ec-max" type="number" min="1" max="500" value="' + (course.max_students || 30) + '">' }) +
+    '</div>' +
+    UI.field({ id: 'ec-branch', label: 'الفرع', bare: true, control: '<select class="inp" id="ec-branch">' + bOpts + '</select>' }) +
+    UI.field({ id: 'ec-desc', label: 'الوصف', bare: true, control: '<textarea class="inp" id="ec-desc" rows="3" maxlength="1500">' + esc(course.description || '') + '</textarea>' }) +
+    UI.field({ id: 'ec-req', label: 'المتطلبات', bare: true, control: '<textarea class="inp" id="ec-req" rows="2" maxlength="1000">' + esc(course.requirements || '') + '</textarea>' }) +
+    UI.field({ id: 'ec-outcomes', label: 'مخرجات التعلّم — مخرج في كل سطر', bare: true, control: '<textarea class="inp" id="ec-outcomes" rows="4" maxlength="1600">' + esc((Array.isArray(course.learning_outcomes) ? course.learning_outcomes : []).join('\n')) + '</textarea>' }) +
     '<div class="flex gap-2"><button class="btn btn-soft flex-1" data-close>إلغاء</button><button class="btn btn-primary flex-1" onclick="saveEditCourse(\'' + esc(course.id) + '\')">حفظ</button></div></div>',
     'modal-edit-course'
   );
@@ -1805,13 +1838,19 @@ function openAddCourseModal() {
   var bOpts = _branches.map(function (b) { return '<option value="' + esc(b.id) + '">' + esc(b.name_ar) + '</option>'; }).join('');
   UI.openSheet(
     '<div class="modal-sheet flex flex-col gap-3"><div class="modal-handle"></div><h3 class="font-bold">كورس جديد</h3>' +
-    '<label class="lbl">عنوان الدورة</label><input class="inp" id="nc-title" maxlength="160" placeholder="مثال: أساسيات تحليل البيانات">' +
-    '<div class="grid grid-cols-2 gap-2"><div><label class="lbl">التصنيف</label><input class="inp" id="nc-cat" maxlength="80" placeholder="تكنولوجيا"></div><div><label class="lbl">المستوى</label><input class="inp" id="nc-level" maxlength="50" value="الكل"></div></div>' +
-    '<div class="grid grid-cols-2 gap-2"><div><label class="lbl">المحاضرات</label><input class="inp" id="nc-sessions" type="number" min="1" max="100" value="8"></div><div><label class="lbl">السعة</label><input class="inp" id="nc-max" type="number" min="1" max="500" value="30"></div></div>' +
-    '<label class="lbl">الفرع</label><select class="inp" id="nc-branch">' + bOpts + '</select>' +
-    '<label class="lbl">الوصف</label><textarea class="inp" id="nc-desc" rows="3" maxlength="1500" placeholder="وصف مختصر وواضح"></textarea>' +
-    '<label class="lbl">المتطلبات</label><textarea class="inp" id="nc-req" rows="2" maxlength="1000" placeholder="المعرفة أو الأدوات المطلوبة — إن وجدت"></textarea>' +
-    '<label class="lbl">مخرجات التعلّم — مخرج في كل سطر</label><textarea class="inp" id="nc-outcomes" rows="4" maxlength="1600" placeholder="بنهاية الدورة سيتمكن المتدرب من..."></textarea>' +
+    UI.field({ id: 'nc-title', label: 'عنوان الدورة', bare: true, control: '<input class="inp" id="nc-title" maxlength="160" placeholder="مثال: أساسيات تحليل البيانات">' }) +
+    '<div class="grid grid-cols-2 gap-2">' +
+      UI.field({ id: 'nc-cat', label: 'التصنيف', control: '<input class="inp" id="nc-cat" maxlength="80" placeholder="تكنولوجيا">' }) +
+      UI.field({ id: 'nc-level', label: 'المستوى', control: '<input class="inp" id="nc-level" maxlength="50" value="الكل">' }) +
+    '</div>' +
+    '<div class="grid grid-cols-2 gap-2">' +
+      UI.field({ id: 'nc-sessions', label: 'المحاضرات', control: '<input class="inp" id="nc-sessions" type="number" min="1" max="100" value="8">' }) +
+      UI.field({ id: 'nc-max', label: 'السعة', control: '<input class="inp" id="nc-max" type="number" min="1" max="500" value="30">' }) +
+    '</div>' +
+    UI.field({ id: 'nc-branch', label: 'الفرع', bare: true, control: '<select class="inp" id="nc-branch">' + bOpts + '</select>' }) +
+    UI.field({ id: 'nc-desc', label: 'الوصف', bare: true, control: '<textarea class="inp" id="nc-desc" rows="3" maxlength="1500" placeholder="وصف مختصر وواضح"></textarea>' }) +
+    UI.field({ id: 'nc-req', label: 'المتطلبات', bare: true, control: '<textarea class="inp" id="nc-req" rows="2" maxlength="1000" placeholder="المعرفة أو الأدوات المطلوبة — إن وجدت"></textarea>' }) +
+    UI.field({ id: 'nc-outcomes', label: 'مخرجات التعلّم — مخرج في كل سطر', bare: true, control: '<textarea class="inp" id="nc-outcomes" rows="4" maxlength="1600" placeholder="بنهاية الدورة سيتمكن المتدرب من..."></textarea>' }) +
     '<div class="flex gap-2"><button class="btn btn-soft flex-1" data-close>إلغاء</button><button class="btn btn-primary flex-1" onclick="saveNewCourse()">إضافة</button></div></div>',
     'modal-add-course'
   );
@@ -1884,15 +1923,18 @@ function openBranchEditor(id) {
   if (!branch || !SEC.isUuid(id)) return;
   UI.openSheet(
     '<div class="modal-sheet flex flex-col gap-3"><div class="modal-handle"></div><h3 class="font-bold">تحديث بيانات الفرع</h3>' +
-    '<label class="lbl">الاسم المنشور</label><input class="inp" id="br-name" maxlength="160" value="' + esc(branch.name_ar || '') + '">' +
-    '<label class="lbl">المدينة/المحافظة</label><input class="inp" id="br-city" maxlength="100" value="' + esc(branch.city || '') + '">' +
-    '<label class="lbl">العنوان</label><textarea class="inp" id="br-address" rows="3" maxlength="500">' + esc(branch.address || '') + '</textarea>' +
-    '<div class="grid grid-cols-2 gap-2"><div><label class="lbl">الخط الساخن</label><input class="inp" id="br-hotline" dir="ltr" maxlength="20" value="' + esc(branch.hotline || '19450') + '"></div><div><label class="lbl">واتساب</label><input class="inp" id="br-whatsapp" dir="ltr" maxlength="20" value="' + esc(branch.whatsapp || '') + '"></div></div>' +
-    '<label class="lbl">ساعات الاستقبال</label><input class="inp" id="br-hours" maxlength="300" value="' + esc(branch.opening_hours || '') + '" placeholder="مثال: يوميًا 2م–6م عدا الجمعة">' +
-    '<label class="lbl">صفحة Facebook الرسمية</label><input class="inp" id="br-facebook" dir="ltr" type="url" value="' + esc(branch.facebook_url || '') + '" placeholder="https://facebook.com/...">' +
-    '<label class="lbl">رابط Google Maps</label><input class="inp" id="br-maps" dir="ltr" type="url" value="' + esc(branch.maps_url || '') + '" placeholder="https://maps.google.com/...">' +
-    '<label class="lbl">رابط المصدر</label><input class="inp" id="br-source" dir="ltr" type="url" value="' + esc(branch.source_url || '') + '" placeholder="https://...">' +
-    '<label class="lbl">حالة مراجعة البيانات</label><select class="inp" id="br-status"><option value="needs_review"' + (branch.data_status !== 'verified' && branch.data_status !== 'archived' ? ' selected' : '') + '>تحتاج مراجعة</option><option value="verified"' + (branch.data_status === 'verified' ? ' selected' : '') + '>موثّقة</option><option value="archived"' + (branch.data_status === 'archived' ? ' selected' : '') + '>مؤرشفة</option></select>' +
+    UI.field({ id: 'br-name', label: 'الاسم المنشور', bare: true, control: '<input class="inp" id="br-name" maxlength="160" value="' + esc(branch.name_ar || '') + '">' }) +
+    UI.field({ id: 'br-city', label: 'المدينة/المحافظة', bare: true, control: '<input class="inp" id="br-city" maxlength="100" value="' + esc(branch.city || '') + '">' }) +
+    UI.field({ id: 'br-address', label: 'العنوان', bare: true, control: '<textarea class="inp" id="br-address" rows="3" maxlength="500">' + esc(branch.address || '') + '</textarea>' }) +
+    '<div class="grid grid-cols-2 gap-2">' +
+      UI.field({ id: 'br-hotline', label: 'الخط الساخن', control: '<input class="inp" id="br-hotline" dir="ltr" maxlength="20" value="' + esc(branch.hotline || '19450') + '">' }) +
+      UI.field({ id: 'br-whatsapp', label: 'واتساب', control: '<input class="inp" id="br-whatsapp" dir="ltr" maxlength="20" value="' + esc(branch.whatsapp || '') + '">' }) +
+    '</div>' +
+    UI.field({ id: 'br-hours', label: 'ساعات الاستقبال', bare: true, control: '<input class="inp" id="br-hours" maxlength="300" value="' + esc(branch.opening_hours || '') + '" placeholder="مثال: يوميًا 2م–6م عدا الجمعة">' }) +
+    UI.field({ id: 'br-facebook', label: 'صفحة Facebook الرسمية', bare: true, control: '<input class="inp" id="br-facebook" dir="ltr" type="url" value="' + esc(branch.facebook_url || '') + '" placeholder="https://facebook.com/...">' }) +
+    UI.field({ id: 'br-maps', label: 'رابط Google Maps', bare: true, control: '<input class="inp" id="br-maps" dir="ltr" type="url" value="' + esc(branch.maps_url || '') + '" placeholder="https://maps.google.com/...">' }) +
+    UI.field({ id: 'br-source', label: 'رابط المصدر', bare: true, control: '<input class="inp" id="br-source" dir="ltr" type="url" value="' + esc(branch.source_url || '') + '" placeholder="https://...">' }) +
+    UI.field({ id: 'br-status', label: 'حالة مراجعة البيانات', bare: true, control: '<select class="inp" id="br-status"><option value="needs_review"' + (branch.data_status !== 'verified' && branch.data_status !== 'archived' ? ' selected' : '') + '>تحتاج مراجعة</option><option value="verified"' + (branch.data_status === 'verified' ? ' selected' : '') + '>موثّقة</option><option value="archived"' + (branch.data_status === 'archived' ? ' selected' : '') + '>مؤرشفة</option></select>' }) +
     '<div class="flex gap-2"><button class="btn btn-soft flex-1" data-close>إلغاء</button><button class="btn btn-primary flex-1" onclick="saveBranchEditor(\'' + esc(id) + '\')">حفظ وتوثيق</button></div></div>',
     'modal-edit-branch'
   );
@@ -1949,12 +1991,14 @@ function openCommitteeEditor(id) {
   if (!item || !SEC.isUuid(id)) return;
   UI.openSheet(
     '<div class="modal-sheet flex flex-col gap-3"><div class="modal-handle"></div><h3 class="font-bold">تعديل مسار التطوع</h3>' +
-    '<label class="lbl">الاسم المنشور</label><input class="inp" id="cm-name" maxlength="120" value="' + esc(item.name_ar) + '">' +
-    '<label class="lbl">الوصف</label><textarea class="inp" id="cm-desc" rows="3" maxlength="1200">' + esc(item.description || '') + '</textarea>' +
-    '<label class="lbl">المهام — مهمة في كل سطر</label><textarea class="inp" id="cm-roles" rows="5" maxlength="1800">' + esc((item.roles || []).join('\n')) + '</textarea>' +
-    '<div class="grid grid-cols-2 gap-2"><div><label class="lbl">حالة التقديم</label><select class="inp" id="cm-open"><option value="false"' + (!item.is_accepting ? ' selected' : '') + '>مغلق</option><option value="true"' + (item.is_accepting ? ' selected' : '') + '>مفتوح</option></select></div>' +
-    '<div><label class="lbl">حالة البيانات</label><select class="inp" id="cm-status"><option value="needs_review"' + (item.data_status === 'needs_review' ? ' selected' : '') + '>تحتاج مراجعة</option><option value="secondary_source"' + (item.data_status === 'secondary_source' ? ' selected' : '') + '>مصدر ثانوي</option><option value="verified"' + (item.data_status === 'verified' ? ' selected' : '') + '>موثّقة</option></select></div></div>' +
-    '<label class="lbl">رابط التقديم الرسمي</label><input class="inp" id="cm-url" type="url" dir="ltr" placeholder="https://..." value="' + esc(item.application_url || '') + '">' +
+    UI.field({ id: 'cm-name', label: 'الاسم المنشور', bare: true, control: '<input class="inp" id="cm-name" maxlength="120" value="' + esc(item.name_ar) + '">' }) +
+    UI.field({ id: 'cm-desc', label: 'الوصف', bare: true, control: '<textarea class="inp" id="cm-desc" rows="3" maxlength="1200">' + esc(item.description || '') + '</textarea>' }) +
+    UI.field({ id: 'cm-roles', label: 'المهام — مهمة في كل سطر', bare: true, control: '<textarea class="inp" id="cm-roles" rows="5" maxlength="1800">' + esc((item.roles || []).join('\n')) + '</textarea>' }) +
+    '<div class="grid grid-cols-2 gap-2">' +
+      UI.field({ id: 'cm-open', label: 'حالة التقديم', control: '<select class="inp" id="cm-open"><option value="false"' + (!item.is_accepting ? ' selected' : '') + '>مغلق</option><option value="true"' + (item.is_accepting ? ' selected' : '') + '>مفتوح</option></select>' }) +
+      UI.field({ id: 'cm-status', label: 'حالة البيانات', control: '<select class="inp" id="cm-status"><option value="needs_review"' + (item.data_status === 'needs_review' ? ' selected' : '') + '>تحتاج مراجعة</option><option value="secondary_source"' + (item.data_status === 'secondary_source' ? ' selected' : '') + '>مصدر ثانوي</option><option value="verified"' + (item.data_status === 'verified' ? ' selected' : '') + '>موثّقة</option></select>' }) +
+    '</div>' +
+    UI.field({ id: 'cm-url', label: 'رابط التقديم الرسمي', bare: true, control: '<input class="inp" id="cm-url" type="url" dir="ltr" placeholder="https://..." value="' + esc(item.application_url || '') + '">' }) +
     (item.source_url ? '<p class="data-note"><i class="ph-fill ph-link"></i><span>المصدر الحالي: ' + esc(item.source_url) + '</span></p>' : '') +
     '<div class="flex gap-2"><button class="btn btn-soft flex-1" data-close>إلغاء</button><button class="btn btn-primary flex-1" onclick="saveCommitteeEditor(\'' + esc(id) + '\')">حفظ</button></div></div>',
     'modal-edit-committee'
@@ -1988,12 +2032,11 @@ function renderBroadcast() {
   var bOpts = _branches.map(function (b) { return '<option value="' + esc(b.id) + '">' + esc(b.name_ar) + '</option>'; }).join('');
   el.innerHTML =
     '<div class="card p-4 flex flex-col gap-3">' +
-    '<select class="inp" id="bc-scope" onchange="document.getElementById(\'bc-branch-wrap\').classList.toggle(\'hidden\', this.value!==\'branch\')">' +
-    '<option value="all">كل المستخدمين النشطين</option><option value="branch">فرع محدد</option></select>' +
-    '<div id="bc-branch-wrap" class="hidden"><select class="inp" id="bc-branch">' + bOpts + '</select></div>' +
-    '<select class="inp" id="bc-type"><option value="announcement">إعلان</option><option value="postponed">تأجيل عام</option></select>' +
-    '<input class="inp" id="bc-title" placeholder="العنوان">' +
-    '<textarea class="inp" id="bc-msg" rows="3" placeholder="نص الرسالة"></textarea>' +
+    UI.field({ id: 'bc-scope', label: 'نطاق البث', srOnly: true, bare: true, control: '<select class="inp" id="bc-scope" onchange="document.getElementById(\'bc-branch-wrap\').classList.toggle(\'hidden\', this.value!==\'branch\')"><option value="all">كل المستخدمين النشطين</option><option value="branch">فرع محدد</option></select>' }) +
+    '<div id="bc-branch-wrap" class="hidden">' + UI.field({ id: 'bc-branch', label: 'الفرع المستهدف', srOnly: true, bare: true, control: '<select class="inp" id="bc-branch">' + bOpts + '</select>' }) + '</div>' +
+    UI.field({ id: 'bc-type', label: 'نوع التنبيه', srOnly: true, bare: true, control: '<select class="inp" id="bc-type"><option value="announcement">إعلان</option><option value="postponed">تأجيل عام</option></select>' }) +
+    UI.field({ id: 'bc-title', label: 'عنوان التنبيه', srOnly: true, bare: true, control: '<input class="inp" id="bc-title" placeholder="العنوان">' }) +
+    UI.field({ id: 'bc-msg', label: 'نص الرسالة', srOnly: true, bare: true, control: '<textarea class="inp" id="bc-msg" rows="3" placeholder="نص الرسالة"></textarea>' }) +
     '<button class="btn btn-primary btn-mid" data-act="sendBroadcast" data-busy-label="جاري الإرسال">إرسال البث</button></div>';
 }
 
@@ -2079,6 +2122,13 @@ document.addEventListener('DOMContentLoaded', async function () {
   applyDarkMode();
   applyI18nNav();
   wireNativeShell();
+  var skipLink = document.querySelector('.skip-link');
+  if (skipLink) {
+    skipLink.addEventListener('click', function (e) {
+      e.preventDefault();
+      focusActiveScreenContent();
+    });
+  }
 
   if (!window.supabaseClient) {
     setTimeout(function () { if (!_authHandled) { showScreenEl('onboarding'); nextOnbStep(1); } }, 900);
