@@ -577,13 +577,16 @@ function enrollmentCardHTML(e) {
   var pct = Math.round((done / total) * 100);
   var completed = done >= total;
   var cid = c.id || '';
-  return '<div class="c-card" onclick="openCourseDetail(\'' + esc(cid) + '\')">' +
-    '<div class="pick-ic" style="background:' + SEC.safeColor(c.color) + '"><i class="' + SEC.safeIcon(c.icon) + '"></i></div>' +
-    '<div class="flex-1"><div class="flex items-center justify-between"><div class="text-sm font-bold">' + esc(c.title || b.name) + '</div>' +
-    (completed ? '<span class="status-chip st-a">مكتملة ✓</span>' : '') + '</div>' +
-    '<div class="text-[11px] mt-0.5 text-muted">' + esc(b.name || '') + ' · ' + esc((b.branches && b.branches.name_ar) || '') + '</div>' +
-    '<div class="progress-track mt-2"><div style="width:' + pct + '%;height:100%;background:var(--primary);border-radius:99px"></div></div>' +
-    '<div class="text-[10px] mt-1 text-muted">' + done + ' من ' + total + ' محاضرة (' + pct + '%)</div></div></div>';
+  return UI.interactiveCardButton({
+    className: 'c-card',
+    onclick: 'openCourseDetail(\'' + esc(cid) + '\')',
+    content: '<span class="pick-ic" style="background:' + SEC.safeColor(c.color) + '"><i class="' + SEC.safeIcon(c.icon) + '"></i></span>' +
+      '<span class="flex-1 block"><span class="flex items-center justify-between"><span class="text-sm font-bold">' + esc(c.title || b.name) + '</span>' +
+      (completed ? '<span class="status-chip st-a">مكتملة ✓</span>' : '') + '</span>' +
+      '<span class="block text-[11px] mt-0.5 text-muted">' + esc(b.name || '') + ' · ' + esc((b.branches && b.branches.name_ar) || '') + '</span>' +
+      '<span class="block progress-track mt-2"><span class="block" style="width:' + pct + '%;height:100%;background:var(--primary);border-radius:99px"></span></span>' +
+      '<span class="block text-[10px] mt-1 text-muted">' + done + ' من ' + total + ' محاضرة (' + pct + '%)</span></span>'
+  });
 }
 
 async function renderStudentCourses() {
@@ -795,10 +798,17 @@ async function renderPoints() {
   if (badgesEl) {
     badgesEl.innerHTML = BADGES_CATALOG.map(function (b) {
       var earned = (p.badge_ids || []).indexOf(b.id) !== -1;
-      return '<div class="badge-tile card p-3 flex flex-col items-center text-center gap-1.5 ' + (earned ? '' : 'opacity-60') + '" onclick="' + (earned ? '' : 'showBadgeLocked(\'' + b.id + '\')') + '">' +
-        '<div style="position:relative;width:48px;height:48px"><div style="width:100%;height:100%;border-radius:16px;background:' + SEC.safeColor(b.color) + ';display:flex;align-items:center;justify-content:center;color:#fff;font-size:24px;' + (earned ? '' : 'filter:grayscale(.85)') + '"><i class="' + SEC.safeIcon(b.icon) + '"></i></div>' +
-        (earned ? '' : '<div class="lock-dot"><i class="ph-fill ph-lock-key"></i></div>') + '</div>' +
-        '<div class="font-bold text-xs mt-1">' + esc(b.name) + '</div><div class="text-[10px] text-muted">' + esc(b.desc) + '</div></div>';
+      var inner = '<span style="position:relative;width:48px;height:48px" class="block"><span style="width:100%;height:100%;border-radius:16px;background:' + SEC.safeColor(b.color) + ';display:flex;align-items:center;justify-content:center;color:#fff;font-size:24px;' + (earned ? '' : 'filter:grayscale(.85)') + '"><i class="' + SEC.safeIcon(b.icon) + '"></i></span>' +
+        (earned ? '' : '<span class="lock-dot"><i class="ph-fill ph-lock-key"></i></span>') + '</span>' +
+        '<span class="block font-bold text-xs mt-1">' + esc(b.name) + '</span><span class="block text-[10px] text-muted">' + esc(b.desc) + '</span>';
+      if (earned) {
+        return '<div class="badge-tile card p-3 flex flex-col items-center text-center gap-1.5">' + inner + '</div>';
+      }
+      return UI.interactiveCardButton({
+        className: 'badge-tile card p-3 flex flex-col items-center text-center gap-1.5 opacity-60',
+        onclick: 'showBadgeLocked(\'' + esc(b.id) + '\')',
+        content: inner
+      });
     }).join('');
   }
 }
@@ -1064,10 +1074,13 @@ async function renderNotifications() {
     if (!data.length) { list.innerHTML = UI.emptyState('ph-bell-slash', 'لا إشعارات', 'ستظهر هنا التأجيلات والتنبيهات'); return; }
     list.innerHTML = data.map(function (n) {
       var hot = n.type === 'cancelled' || n.type === 'postponed';
-      return '<div class="card p-3 mb-2 flex items-start gap-3 ' + (hot ? 'border-2' : '') + '" onclick="ackNotif(\'' + esc(n.id) + '\')">' +
-        '<div class="pick-ic" style="background:' + (n.type === 'cancelled' ? 'var(--red)' : n.type === 'postponed' ? 'var(--amber)' : 'var(--primary)') + '"><i class="ph-fill ' + (n.type === 'cancelled' ? 'ph-x-circle' : n.type === 'postponed' ? 'ph-clock-countdown' : 'ph-bell') + '"></i></div>' +
-        '<div class="flex-1"><div class="text-sm font-bold">' + esc(n.title) + '</div><div class="text-xs mt-1">' + esc(n.message) + '</div>' +
-        '<div class="text-[10px] text-muted mt-1.5">' + new Date(n.created_at).toLocaleString('ar-EG') + (n.read_at ? '' : ' · جديد') + '</div></div></div>';
+      return UI.interactiveCardButton({
+        className: 'card p-3 mb-2 flex items-start gap-3' + (hot ? ' border-2' : ''),
+        onclick: 'ackNotif(\'' + esc(n.id) + '\')',
+        content: '<span class="pick-ic" style="background:' + (n.type === 'cancelled' ? 'var(--red)' : n.type === 'postponed' ? 'var(--amber)' : 'var(--primary)') + '"><i class="ph-fill ' + (n.type === 'cancelled' ? 'ph-x-circle' : n.type === 'postponed' ? 'ph-clock-countdown' : 'ph-bell') + '"></i></span>' +
+          '<span class="flex-1 block"><span class="block text-sm font-bold">' + esc(n.title) + '</span><span class="block text-xs mt-1">' + esc(n.message) + '</span>' +
+          '<span class="block text-[10px] text-muted mt-1.5">' + new Date(n.created_at).toLocaleString('ar-EG') + (n.read_at ? '' : ' · جديد') + '</span></span>'
+      });
     }).join('');
     refreshUnread();
   } catch (e) { list.innerHTML = UI.emptyState('ph-bell-slash', 'لا إشعارات', ''); }
@@ -1277,11 +1290,14 @@ async function renderVolunteerHome() {
 
 function batchSummaryCard(b) {
   var c = b.courses || {};
-  return '<div class="c-card" onclick="openBatchDetail(\'' + esc(b.id) + '\')">' +
-    '<div class="pick-ic" style="background:' + SEC.safeColor(c.color) + '"><i class="' + SEC.safeIcon(c.icon) + '"></i></div>' +
-    '<div class="flex-1"><div class="text-sm font-bold">' + esc(b.name) + '</div>' +
-    '<div class="text-[11px] text-muted">' + esc(c.title || '') + ' · ' + esc((b.branches && b.branches.name_ar) || '') + '</div>' +
-    '<div class="text-[11px] text-muted">' + esc(formatBatchSchedule(b)) + '</div></div><i class="ph-bold ph-caret-left text-muted"></i></div>';
+  return UI.interactiveCardButton({
+    className: 'c-card',
+    onclick: 'openBatchDetail(\'' + esc(b.id) + '\')',
+    content: '<span class="pick-ic" style="background:' + SEC.safeColor(c.color) + '"><i class="' + SEC.safeIcon(c.icon) + '"></i></span>' +
+      '<span class="flex-1 block"><span class="block text-sm font-bold">' + esc(b.name) + '</span>' +
+      '<span class="block text-[11px] text-muted">' + esc(c.title || '') + ' · ' + esc((b.branches && b.branches.name_ar) || '') + '</span>' +
+      '<span class="block text-[11px] text-muted">' + esc(formatBatchSchedule(b)) + '</span></span><i class="ph-bold ph-caret-left text-muted"></i>'
+  });
 }
 
 async function renderVolunteerBatches() {
@@ -1336,7 +1352,7 @@ function rosterHTML(isStaff) {
   return _batchStudents.map(function (e) {
     var prof = e.profiles || {};
     var phone = (CURRENT_PROFILE && CURRENT_PROFILE.role === 'admin') ? (prof.phone || '—') : SEC.maskPhone(prof.phone);
-    return '<div class="card p-3 flex items-center gap-3 mb-2"><div class="avatar w-10 h-10 text-sm cursor-pointer" onclick="openStudentFile(\'' + esc(prof.id) + '\')">' + UI.avatarHTML(prof) + '</div>' +
+    return '<div class="card p-3 flex items-center gap-3 mb-2"><button type="button" class="avatar w-10 h-10 text-sm cursor-pointer" onclick="openStudentFile(\'' + esc(prof.id) + '\')" aria-label="ملف الطالب ' + esc(prof.full_name || '') + '">' + UI.avatarHTML(prof) + '</button>' +
       '<div class="flex-1"><div class="text-sm font-bold">' + esc(prof.full_name || '—') + '</div>' +
       '<div class="text-[11px] text-muted" dir="ltr">' + esc(phone) + ' · ' + (e.sessions_done || 0) + ' محاضرة</div></div>' +
       '<div class="flex gap-1.5">' +
@@ -1610,7 +1626,7 @@ async function renderVolunteerCoursesList() {
             '<div class="text-[11px] text-muted">' + esc(formatBatchSchedule(b)) + '</div></div>' +
             (mine ? '<span class="chip text-[10px]">أنت المشرف ✓</span>' : '<button class="btn btn-sm btn-teal text-[11px] py-1 h-auto" onclick="assignSelfAsInstructor(\'' + esc(b.id) + '\')">تولّي الإشراف</button>') +
             '</div>';
-        }).join('') : '<div class="text-xs text-muted">لا مجموعات — <a class="text-primary font-bold" onclick="openAddBatchModal()">إضافة</a></div>') + '</div></div>';
+        }).join('') : '<div class="text-xs text-muted">لا مجموعات — <button type="button" class="text-primary font-bold" onclick="openAddBatchModal()">إضافة</button></div>') + '</div></div>';
     }).join('');
   } catch (e) { listEl.innerHTML = UI.emptyState('ph-warning', 'تعذر التحميل', UI.humanError(e)); }
 }

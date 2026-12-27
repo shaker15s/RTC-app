@@ -216,7 +216,7 @@ html.dark select.inp option {
 .inp.bad{border-color:var(--red)!important;background:rgba(186,26,26,.05)}
 @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(6px)}75%{transform:translateX(-6px)}}
 .sec-t{font-size:11.5px;font-weight:700;color:var(--mut);letter-spacing:.4px;margin-bottom:11px;display:flex;align-items:center;justify-content:space-between;gap:8px}
-.sec-t a{color:var(--primary);font-weight:700;font-size:11px;cursor:pointer}
+.sec-t a,.sec-t button{color:var(--primary);font-weight:700;font-size:11px;cursor:pointer}
 .grad-hero{background:linear-gradient(135deg,#001c66 0%,var(--primary) 48%,var(--teal) 100%);position:relative;overflow:hidden}
 .grad-hero::after{content:'';position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.14) 1px,transparent 1.6px);background-size:22px 22px;opacity:.35;pointer-events:none;mask-image:linear-gradient(120deg,transparent 30%,#000 90%)}
 .grad-hero>*{position:relative;z-index:1}
@@ -474,6 +474,10 @@ button,a,[role="button"],input,select,textarea{outline:none}
 button:focus-visible,a:focus-visible,[role="button"]:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
   outline:3px solid color-mix(in srgb,var(--primary) 58%,transparent);outline-offset:3px
 }
+button.row-item,button.c-card,button.csp-item,button.card:not(.text-center),button.inp{width:100%;text-align:inherit}
+button.badge-tile{width:100%}
+.csp-item{border-style:solid}
+button.row-item:focus-visible,a.row-item:focus-visible,button.csp-item:focus-visible{outline-offset:-3px}
 a{color:inherit;text-decoration:none}
 .skip-link{position:absolute;z-index:1000;top:-80px;right:16px;padding:10px 16px;border-radius:0 0 14px 14px;background:var(--primary);color:#fff;font-weight:700;transition:top .2s}
 .skip-link:focus{top:0}
