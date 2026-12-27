@@ -31,11 +31,12 @@
   <canvas id="fx-canvas"></canvas>
 </div>
 
-<div id="app" role="application" aria-label="مسار RTC">
-  <a class="skip-link" href="#screen-s-home">تخطّي إلى المحتوى</a>
+<div id="app">
+  <a class="skip-link" href="#main-content">تخطّي إلى المحتوى</a>
   <canvas id="confetti-canvas" style="position:fixed;inset:0;z-index:150;pointer-events:none;display:none;" aria-hidden="true"></canvas>
   <div id="toast-ct" role="status" aria-live="polite" aria-atomic="true"></div>
 
+  <main id="main-content" tabindex="-1">
   <!-- SPLASH SCREEN -->
   <div id="screen-splash" class="screen active" style="background:linear-gradient(155deg,#001a6b 0%,#00288e 45%,#003c36 100%);">
     <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;padding:20px;text-align:center">
@@ -109,30 +110,30 @@
           </div>
           <div class="reg-wrap mx-auto mt-4">
             <div>
-              <label class="lbl">الاسم الثلاثي / الرباعي <b>*</b></label>
+              <label class="lbl" for="onb-name">الاسم الثلاثي / الرباعي <b>*</b></label>
               <input class="inp" id="onb-name" type="text" placeholder="اسمك الكامل كما يظهر بالشهادة" oninput="clearFieldError('onb-name','err-name')">
-              <span class="err-txt" id="err-name"><i class="ph-fill ph-warning-circle"></i> الاسم يجب أن يكون ثلاثياً على الأقل</span>
+              <span class="err-txt" id="err-name" role="alert" aria-live="assertive" aria-atomic="true"><i class="ph-fill ph-warning-circle" aria-hidden="true"></i> الاسم يجب أن يكون ثلاثياً على الأقل</span>
             </div>
             <div>
-              <label class="lbl">البريد الإلكتروني</label>
+              <label class="lbl" for="onb-email-chip">البريد الإلكتروني</label>
               <input class="inp" id="onb-email-chip" type="email" dir="ltr" disabled style="text-align:left">
             </div>
             <div>
-              <label class="lbl">رقم الموبايل <b>*</b></label>
+              <label class="lbl" for="onb-phone">رقم الموبايل <b>*</b></label>
               <input class="inp" id="onb-phone" type="tel" dir="ltr" maxlength="11" placeholder="01XXXXXXXXX" style="text-align:left" oninput="clearFieldError('onb-phone','err-phone')">
-              <span class="err-txt" id="err-phone"><i class="ph-fill ph-warning-circle"></i> رقم غير صحيح — يبدأ بـ 010/011/012/015</span>
+              <span class="err-txt" id="err-phone" role="alert" aria-live="assertive" aria-atomic="true"><i class="ph-fill ph-warning-circle" aria-hidden="true"></i> رقم غير صحيح — يبدأ بـ 010/011/012/015</span>
             </div>
             <div>
-              <label class="lbl">الفرع الأقرب لك <b>*</b></label>
-              <div class="inp flex items-center justify-between cursor-pointer py-3" id="onb-branch-card" onclick="triggerBranchPickerOnb()">
+              <label class="lbl" for="onb-branch-card">الفرع الأقرب لك <b>*</b></label>
+              <button type="button" class="inp flex items-center justify-between cursor-pointer py-3 text-right" id="onb-branch-card" onclick="triggerBranchPickerOnb()">
                 <div class="flex items-center gap-2.5">
-                  <div class="w-7 h-7 rounded-lg bg-teal/10 text-teal flex items-center justify-center text-sm"><i class="ph-bold ph-map-pin"></i></div>
+                  <div class="w-7 h-7 rounded-lg bg-teal/10 text-teal flex items-center justify-center text-sm"><i class="ph-bold ph-map-pin" aria-hidden="true"></i></div>
                   <span class="font-bold text-xs" id="onb-branch-lbl">اضغط لاختيار الفرع</span>
                 </div>
-                <i class="ph-bold ph-caret-down text-muted text-xs"></i>
-              </div>
+                <i class="ph-bold ph-caret-down text-muted text-xs" aria-hidden="true"></i>
+              </button>
               <input type="hidden" id="onb-address" value="">
-              <span class="err-txt" id="err-branch"><i class="ph-fill ph-warning-circle"></i> اختر الفرع الأقرب لك</span>
+              <span class="err-txt" id="err-branch" role="alert" aria-live="assertive" aria-atomic="true"><i class="ph-fill ph-warning-circle" aria-hidden="true"></i> اختر الفرع الأقرب لك</span>
             </div>
           </div>
           <button data-act="submitProfile" data-busy-label="جارٍ الحفظ" class="btn btn-primary btn-big w-full max-w-xs mx-auto mt-6 shadow-lg"><span id="btn-step2-label">حفظ وبدء الاستخدام</span><i class="ph-bold ph-check"></i></button>
@@ -143,7 +144,7 @@
 
   <!-- STUDENT HOME -->
   <div id="screen-s-home" class="screen">
-    <div class="glass-header"><div class="hdr">
+    <header class="glass-header"><div class="hdr">
       <div class="flex items-center gap-3">
         <div class="w-10 h-10 rounded-2xl overflow-hidden border border-white/30 shadow-md">
           <img src="rtc_app_logo.png" alt="RTC" class="w-full h-full object-cover">
@@ -154,7 +155,7 @@
         <button class="icon-btn" onclick="push('s-notifications')" aria-label="الإشعارات"><i class="ph-duotone ph-bell"></i><span class="dot" id="notif-dot"></span></button>
         <button class="avatar w-10 h-10 border-2 border-primary text-xs" id="home-av" onclick="switchTab('s-profile')" aria-label="حسابي">؟</button>
       </div>
-    </div></div>
+    </div></header>
     <div class="scr-body tab-pad">
       <div class="flex flex-col gap-4">
         <div class="grad-hero p-5 rounded-3xl shadow-xl text-white rise">
@@ -217,13 +218,13 @@
 
   <!-- STUDENT COURSES -->
   <div id="screen-s-courses" class="screen">
-    <div class="glass-header"><div class="hdr">
+    <header class="glass-header"><div class="hdr">
       <div class="flex items-center gap-2 flex-1">
         <button class="icon-btn" onclick="pop()" aria-label="رجوع"><i class="ph ph-arrow-right"></i></button>
         <h1>دوراتي التدريبية</h1>
       </div>
       <button class="btn btn-sm btn-primary" onclick="push('s-explore')"><i class="ph ph-plus"></i> استكشف</button>
-    </div></div>
+    </div></header>
     <div class="scr-body tab-pad"><div id="sc-list" class="flex flex-col gap-3 grid-desktop"></div></div>
   </div>
 
@@ -240,7 +241,7 @@
 
   <!-- POINTS & BADGES -->
   <div id="screen-s-points" class="screen">
-    <div class="glass-header"><div class="hdr">
+    <header class="glass-header"><div class="hdr">
       <div class="flex items-center gap-2 flex-1">
         <button class="icon-btn" onclick="pop()" aria-label="رجوع"><i class="ph ph-arrow-right"></i></button>
         <h1>نقاطي وشاراتي</h1>
@@ -249,7 +250,7 @@
         <button class="btn btn-sm btn-soft" onclick="push('s-ledger')"><i class="ph-duotone ph-list-numbers"></i> الكشف</button>
         <button class="btn btn-sm btn-soft" onclick="push('s-leaderboard')"><i class="ph-duotone ph-trophy"></i> الصدارة</button>
       </div>
-    </div></div>
+    </div></header>
     <div class="scr-body tab-pad">
       <div class="flex flex-col gap-4">
         <div class="grad-hero p-5 rounded-3xl text-white shadow-xl rise">
@@ -272,22 +273,22 @@
 
   <!-- CERTIFICATES -->
   <div id="screen-s-certs" class="screen">
-    <div class="glass-header"><div class="hdr">
+    <header class="glass-header"><div class="hdr">
       <div class="flex items-center gap-2 flex-1">
         <button class="icon-btn" onclick="pop()" aria-label="رجوع"><i class="ph ph-arrow-right"></i></button>
         <h1>شهاداتي الموثّقة</h1>
       </div>
       <button class="btn btn-sm btn-soft" onclick="openVerifyCertModal()"><i class="ph-bold ph-shield-check"></i> تحقق من شهادة</button>
-    </div></div>
+    </div></header>
     <div class="scr-body tab-pad"><div id="scerts-list" class="flex flex-col gap-3 grid-desktop"></div></div>
   </div>
 
   <!-- STUDENT PROFILE -->
   <div id="screen-s-profile" class="screen">
-    <div class="glass-header"><div class="hdr">
+    <header class="glass-header"><div class="hdr">
       <h1 style="flex:1">الملف الشخصي</h1>
       <button class="btn btn-sm btn-soft" onclick="push('s-edit-profile')"><i class="ph-bold ph-pencil"></i> تعديل</button>
-    </div></div>
+    </div></header>
     <div class="scr-body tab-pad">
       <div class="flex flex-col items-center p-6 text-center">
         <div class="avatar w-24 h-24 text-2xl shadow-xl" id="pf-av">؟</div>
@@ -325,7 +326,7 @@
   <div id="screen-s-explore" class="screen">
     <div class="scr-body-full">
       <div class="flex items-center gap-3 p-4 pt-safe">
-        <button class="icon-btn" onclick="pop()"><i class="ph-bold ph-arrow-right"></i></button>
+        <button class="icon-btn" onclick="pop()" aria-label="رجوع"><i class="ph-bold ph-arrow-right"></i></button>
         <h1 class="text-base font-bold">استكشاف الكورسات المجانية</h1>
       </div>
       <div class="p-4 pt-0">
@@ -353,7 +354,7 @@
   <div id="screen-s-notifications" class="screen">
     <div class="scr-body-full">
       <div class="flex items-center gap-3 p-4 pt-safe">
-        <button class="icon-btn" onclick="pop()"><i class="ph-bold ph-arrow-right"></i></button>
+        <button class="icon-btn" onclick="pop()" aria-label="رجوع"><i class="ph-bold ph-arrow-right"></i></button>
         <h1 class="text-base font-bold">الإشعارات والتنبيهات</h1>
       </div>
       <div class="p-4 pt-0"><div id="notif-list" class="flex flex-col gap-3"></div></div>
@@ -362,10 +363,10 @@
 
   <!-- VOLUNTEER HOME -->
   <div id="screen-v-home" class="screen">
-    <div class="glass-header"><div class="hdr">
+    <header class="glass-header"><div class="hdr">
       <h1>لوحة المتطوع / المحاضر</h1>
-      <button class="avatar w-10 h-10 text-xs" id="vh-av" onclick="switchTab('v-profile')">؟</button>
-    </div></div>
+      <button class="avatar w-10 h-10 text-xs" id="vh-av" onclick="switchTab('v-profile')" aria-label="حسابي">؟</button>
+    </div></header>
     <div class="scr-body tab-pad">
       <div class="flex flex-col gap-4">
         <div class="grad-hero p-5 rounded-3xl text-white shadow-xl">
@@ -384,10 +385,10 @@
 
   <!-- ADMIN HOME -->
   <div id="screen-a-home" class="screen">
-    <div class="glass-header"><div class="hdr">
+    <header class="glass-header"><div class="hdr">
       <h1>لوحة الإدارة والإشراف العام</h1>
       <button class="btn btn-sm btn-danger" onclick="askLogout()"><i class="ph-bold ph-sign-out"></i> خروج</button>
-    </div></div>
+    </div></header>
     <div class="scr-body tab-pad">
       <div class="flex flex-col gap-4">
         <div class="grad-hero p-5 rounded-3xl text-white shadow-xl">
@@ -414,13 +415,13 @@
 
   <!-- REAL DATA ANALYTICS DASHBOARD -->
   <div id="screen-s-analytics" class="screen">
-    <div class="glass-header"><div class="hdr">
+    <header class="glass-header"><div class="hdr">
       <div class="flex items-center gap-2 flex-1">
         <button class="icon-btn" onclick="pop()" aria-label="رجوع"><i class="ph ph-arrow-right"></i></button>
         <h1>لوحة تحليلات البيانات الحقيقية</h1>
       </div>
       <button class="btn btn-sm btn-soft" onclick="renderAnalytics()"><i class="ph-bold ph-arrows-clockwise"></i> تحديث</button>
-    </div></div>
+    </div></header>
     <div class="scr-body tab-pad" id="analytics-body"></div>
   </div>
 
@@ -428,7 +429,7 @@
   <div id="screen-s-edit-profile" class="screen">
     <div class="scr-body-full">
       <div class="flex items-center gap-3 p-4 pt-safe border-b border-line">
-        <button class="icon-btn" onclick="pop()"><i class="ph ph-arrow-right"></i></button>
+        <button class="icon-btn" onclick="pop()" aria-label="رجوع"><i class="ph ph-arrow-right"></i></button>
         <h1 class="text-base font-bold">تعديل الملف الشخصي</h1>
       </div>
       <div class="p-4 flex flex-col gap-4">
@@ -436,29 +437,29 @@
           <div class="av-big avatar" id="ep-av" onclick="document.getElementById('ep-avatar-file').click()">؟
             <span class="av-cam"><i class="ph ph-camera"></i></span>
           </div>
-          <input type="file" id="ep-avatar-file" accept="image/*" class="hidden" onchange="editAvatar(event)">
+          <input type="file" id="ep-avatar-file" accept="image/*" class="hidden" aria-label="اختيار صورة شخصية" onchange="editAvatar(event)">
           <button class="chip text-xs mt-1" onclick="document.getElementById('ep-avatar-file').click()"><i class="ph ph-upload-simple"></i> تغيير الصورة الشخصية</button>
         </div>
         <div>
-          <label class="lbl">الاسم الثلاثي / الرباعي</label>
+          <label class="lbl" for="ep-name">الاسم الثلاثي / الرباعي</label>
           <input class="inp" id="ep-name" type="text" placeholder="اسمك الكامل">
         </div>
         <div>
-          <label class="lbl">رقم الموبايل</label>
+          <label class="lbl" for="ep-phone">رقم الموبايل</label>
           <input class="inp" id="ep-phone" type="tel" dir="ltr" placeholder="01XXXXXXXXX" style="text-align:left">
         </div>
         <div>
-          <label class="lbl">الفرع الأقرب لك</label>
-          <div class="card p-3.5 flex items-center justify-between cursor-pointer active:scale-95 transition-transform border border-line hover:border-primary" onclick="triggerEditProfileBranchPickerUI()">
+          <label class="lbl" for="ep-branch-btn">الفرع الأقرب لك</label>
+          <button type="button" id="ep-branch-btn" class="card w-full text-right p-3.5 flex items-center justify-between cursor-pointer active:scale-95 transition-transform border border-line hover:border-primary" onclick="triggerEditProfileBranchPickerUI()">
             <div class="flex items-center gap-3">
-              <div class="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center text-lg"><i class="ph-bold ph-buildings"></i></div>
+              <div class="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center text-lg"><i class="ph-bold ph-buildings" aria-hidden="true"></i></div>
               <div>
                 <div class="text-xs text-muted">الفرع الأقرب لك</div>
                 <div class="text-sm font-bold text-main" id="ep-branch-val-txt">فرع فيصل — الطوابق (الجيزة)</div>
               </div>
             </div>
-            <i class="ph-bold ph-caret-down text-muted"></i>
-          </div>
+            <i class="ph-bold ph-caret-down text-muted" aria-hidden="true"></i>
+          </button>
           <input type="hidden" id="ep-branch" value="">
         </div>
         <button class="btn btn-primary btn-big w-full mt-3" data-act="saveEditProfile" data-busy-label="جاري الحفظ"><i class="ph ph-floppy-disk"></i> حفظ التعديلات</button>
@@ -471,7 +472,7 @@
   <div id="screen-s-leaderboard" class="screen">
     <div class="scr-body-full">
       <div class="flex items-center gap-3 p-4 pt-safe border-b border-line">
-        <button class="icon-btn" onclick="pop()"><i class="ph ph-arrow-right"></i></button>
+        <button class="icon-btn" onclick="pop()" aria-label="رجوع"><i class="ph ph-arrow-right"></i></button>
         <h1 class="text-base font-bold">لوحة صدارة المتفوقين 🏆</h1>
       </div>
       <div class="p-4">
@@ -490,7 +491,7 @@
   <div id="screen-support" class="screen">
     <div class="scr-body-full">
       <div class="flex items-center gap-3 p-4 pt-safe border-b border-line">
-        <button class="icon-btn" onclick="pop()"><i class="ph ph-arrow-right"></i></button>
+        <button class="icon-btn" onclick="pop()" aria-label="رجوع"><i class="ph ph-arrow-right"></i></button>
         <h1 class="text-base font-bold">المساعدة والدعم الفني</h1>
       </div>
       <div class="p-4 flex flex-col gap-4">
@@ -523,11 +524,11 @@
 
   <!-- VOLUNTEER BATCHES -->
   <div id="screen-v-batches" class="screen">
-    <div class="glass-header"><div class="hdr">
-      <button class="icon-btn" onclick="pop()"><i class="ph ph-arrow-right"></i></button>
+    <header class="glass-header"><div class="hdr">
+      <button class="icon-btn" onclick="pop()" aria-label="رجوع"><i class="ph ph-arrow-right"></i></button>
       <h1 class="text-base font-bold">المجموعات والإشراف</h1>
       <button class="btn btn-sm btn-teal" onclick="openAddBatchModal()"><i class="ph-bold ph-plus"></i> مجموعة جديدة</button>
-    </div></div>
+    </div></header>
     <div class="scr-body tab-pad">
       <div id="vb-list" class="flex flex-col gap-3"></div>
     </div>
@@ -535,10 +536,10 @@
 
   <!-- VOLUNTEER PROFILE -->
   <div id="screen-v-profile" class="screen">
-    <div class="glass-header"><div class="hdr">
-      <button class="icon-btn" onclick="pop()"><i class="ph ph-arrow-right"></i></button>
+    <header class="glass-header"><div class="hdr">
+      <button class="icon-btn" onclick="pop()" aria-label="رجوع"><i class="ph ph-arrow-right"></i></button>
       <h1>الملف الشخصي للمتطوع</h1>
-    </div></div>
+    </div></header>
     <div class="scr-body tab-pad">
       <div class="flex flex-col items-center p-6 text-center">
         <div class="avatar w-24 h-24 text-2xl shadow-xl" id="vp-av">؟</div>
@@ -563,15 +564,17 @@
 
   <!-- ADMIN USERS -->
   <div id="screen-a-users" class="screen">
-    <div class="glass-header"><div class="hdr">
-      <button class="icon-btn" onclick="pop()"><i class="ph ph-arrow-right"></i></button>
+    <header class="glass-header"><div class="hdr">
+      <button class="icon-btn" onclick="pop()" aria-label="رجوع"><i class="ph ph-arrow-right"></i></button>
       <h1>إدارة الطلاب والمتطوعين</h1>
       <span class="chip" id="au-count">0</span>
-    </div></div>
+    </div></header>
     <div class="scr-body tab-pad">
       <div class="flex gap-2 mb-3">
-        <input class="inp flex-1" placeholder="بحث بالاسم أو البريد..." oninput="filterAdminUsers(this.value)">
-        <select class="inp" id="au-role" style="width:42%" onchange="filterAdminUsers(document.querySelector('#screen-a-users .inp').value)">
+        <label class="sr-only" for="au-search">بحث عن المستخدمين بالاسم أو البريد</label>
+        <input class="inp flex-1" id="au-search" type="search" placeholder="بحث بالاسم أو البريد..." oninput="filterAdminUsers(this.value)">
+        <label class="sr-only" for="au-role">تصفية حسب الدور</label>
+        <select class="inp" id="au-role" style="width:42%" onchange="filterAdminUsers(document.getElementById('au-search').value)">
           <option value="">كل الأدوار</option>
           <option value="student">طلاب</option>
           <option value="volunteer">متطوعون</option>
@@ -584,27 +587,27 @@
 
   <!-- VOLUNTEER COURSES & MANAGEMENT -->
   <div id="screen-v-courses" class="screen">
-    <div class="glass-header"><div class="hdr">
-      <button class="icon-btn" onclick="pop()"><i class="ph ph-arrow-right"></i></button>
+    <header class="glass-header"><div class="hdr">
+      <button class="icon-btn" onclick="pop()" aria-label="رجوع"><i class="ph ph-arrow-right"></i></button>
       <h1 class="text-base font-bold">إدارة وحجز إشراف الكورسات</h1>
       <div class="flex items-center gap-1.5">
         <button class="btn btn-sm btn-primary" onclick="openAddCourseModal()"><i class="ph ph-plus"></i> كورس</button>
         <button class="btn btn-sm btn-teal" onclick="openAddBatchModal()"><i class="ph ph-plus"></i> مجموعة</button>
       </div>
-    </div></div>
+    </div></header>
     <div class="scr-body tab-pad">
       <div class="mb-3">
-        <label class="lbl">تصفية حسب الفرع</label>
-        <div class="card p-3 flex items-center justify-between cursor-pointer active:scale-95 transition-transform border border-line hover:border-primary" onclick="triggerVolunteerBranchPickerUI()">
+        <label class="lbl" for="vc-branch-btn">تصفية حسب الفرع</label>
+        <button type="button" id="vc-branch-btn" class="card w-full text-right p-3 flex items-center justify-between cursor-pointer active:scale-95 transition-transform border border-line hover:border-primary" onclick="triggerVolunteerBranchPickerUI()">
           <div class="flex items-center gap-2.5">
-            <div class="w-8 h-8 rounded-xl bg-teal-50 text-teal flex items-center justify-center text-base"><i class="ph-bold ph-funnel"></i></div>
+            <div class="w-8 h-8 rounded-xl bg-teal-50 text-teal flex items-center justify-center text-base"><i class="ph-bold ph-funnel" aria-hidden="true"></i></div>
             <div>
               <div class="text-[11px] text-muted">تصفية حسب الفرع</div>
               <div class="text-xs font-bold text-main" id="vc-branch-val-txt">🌐 جميع الفروع المتاحة</div>
             </div>
           </div>
-          <i class="ph-bold ph-caret-down text-muted"></i>
-        </div>
+          <i class="ph-bold ph-caret-down text-muted" aria-hidden="true"></i>
+        </button>
         <input type="hidden" id="vc-branch-select" value="الكل">
       </div>
       <div id="vc-list" class="flex flex-col gap-3 grid-desktop"></div>
@@ -613,14 +616,14 @@
 
   <!-- ADMIN COURSES -->
   <div id="screen-a-courses" class="screen">
-    <div class="glass-header"><div class="hdr">
-      <button class="icon-btn" onclick="pop()"><i class="ph ph-arrow-right"></i></button>
+    <header class="glass-header"><div class="hdr">
+      <button class="icon-btn" onclick="pop()" aria-label="رجوع"><i class="ph ph-arrow-right"></i></button>
       <h1 class="text-base font-bold">إدارة الكورسات والمجموعات</h1>
       <div class="flex items-center gap-1.5">
         <button class="btn btn-sm btn-primary" onclick="openAddCourseModal()"><i class="ph ph-plus"></i> كورس</button>
         <button class="btn btn-sm btn-teal" onclick="openAddBatchModal()"><i class="ph ph-plus"></i> مجموعة</button>
       </div>
-    </div></div>
+    </div></header>
     <div class="scr-body tab-pad">
       <div id="ac-list" class="flex flex-col gap-3 grid-desktop"></div>
     </div>
@@ -628,10 +631,10 @@
 
   <!-- ADMIN CERTS -->
   <div id="screen-a-certs" class="screen">
-    <div class="glass-header"><div class="hdr">
-      <button class="icon-btn" onclick="pop()"><i class="ph ph-arrow-right"></i></button>
+    <header class="glass-header"><div class="hdr">
+      <button class="icon-btn" onclick="pop()" aria-label="رجوع"><i class="ph ph-arrow-right"></i></button>
       <h1>توثيق والتحقق من الشهادات</h1>
-    </div></div>
+    </div></header>
     <div class="scr-body tab-pad">
       <div id="acerts-list" class="flex flex-col gap-3"></div>
     </div>
@@ -639,10 +642,10 @@
 
   <!-- ADMIN SETTINGS -->
   <div id="screen-a-settings" class="screen">
-    <div class="glass-header"><div class="hdr">
-      <button class="icon-btn" onclick="pop()"><i class="ph ph-arrow-right"></i></button>
+    <header class="glass-header"><div class="hdr">
+      <button class="icon-btn" onclick="pop()" aria-label="رجوع"><i class="ph ph-arrow-right"></i></button>
       <h1>إعدادات النظام العامة</h1>
-    </div></div>
+    </div></header>
     <div class="scr-body tab-pad flex flex-col gap-4">
       <div class="card overflow-hidden">
         <div class="row-item" onclick="toggleDark()"><i class="ph-duotone ph-moon"></i><span class="text-sm font-semibold">تبديل الوضع الليلي / النهارى</span></div>
@@ -661,7 +664,7 @@
   <div id="screen-s-checkin" class="screen">
     <div class="scr-body-full">
       <div class="flex items-center gap-3 p-4 pt-safe border-b border-line">
-        <button class="icon-btn" onclick="pop()"><i class="ph ph-arrow-right"></i></button>
+        <button class="icon-btn" onclick="pop()" aria-label="رجوع"><i class="ph ph-arrow-right"></i></button>
         <h1 class="text-base font-bold">تسجيل حضوري</h1>
       </div>
       <div class="p-4" id="checkin-box"></div>
@@ -672,7 +675,7 @@
   <div id="screen-s-excuse" class="screen">
     <div class="scr-body-full">
       <div class="flex items-center gap-3 p-4 pt-safe border-b border-line">
-        <button class="icon-btn" onclick="pop()"><i class="ph ph-arrow-right"></i></button>
+        <button class="icon-btn" onclick="pop()" aria-label="رجوع"><i class="ph ph-arrow-right"></i></button>
         <h1 class="text-base font-bold">طلب عذر غياب</h1>
       </div>
       <div class="p-4" id="excuse-box"></div>
@@ -683,7 +686,7 @@
   <div id="screen-s-ledger" class="screen">
     <div class="scr-body-full">
       <div class="flex items-center gap-3 p-4 pt-safe border-b border-line">
-        <button class="icon-btn" onclick="pop()"><i class="ph ph-arrow-right"></i></button>
+        <button class="icon-btn" onclick="pop()" aria-label="رجوع"><i class="ph ph-arrow-right"></i></button>
         <h1 class="text-base font-bold">كشف حساب النقاط</h1>
       </div>
       <div class="p-4" id="ledger-list"></div>
@@ -692,43 +695,44 @@
 
   <!-- STAFF EXCUSES -->
   <div id="screen-v-excuses" class="screen">
-    <div class="glass-header"><div class="hdr">
-      <button class="icon-btn" onclick="pop()"><i class="ph ph-arrow-right"></i></button>
+    <header class="glass-header"><div class="hdr">
+      <button class="icon-btn" onclick="pop()" aria-label="رجوع"><i class="ph ph-arrow-right"></i></button>
       <h1>طلبات الأعذار</h1>
-    </div></div>
+    </div></header>
     <div class="scr-body tab-pad" id="vex-list"></div>
   </div>
 
   <!-- ADMIN BRANCHES -->
   <div id="screen-a-branches" class="screen">
-    <div class="glass-header"><div class="hdr">
-      <button class="icon-btn" onclick="pop()"><i class="ph ph-arrow-right"></i></button>
+    <header class="glass-header"><div class="hdr">
+      <button class="icon-btn" onclick="pop()" aria-label="رجوع"><i class="ph ph-arrow-right"></i></button>
       <h1>دليل فروع مركز رسالة</h1>
-    </div></div>
+    </div></header>
     <div class="scr-body tab-pad" id="ab-list"></div>
   </div>
 
   <!-- ADMIN VOLUNTEER COMMITTEES -->
   <div id="screen-a-committees" class="screen">
-    <div class="glass-header"><div class="hdr">
+    <header class="glass-header"><div class="hdr">
       <button class="icon-btn" onclick="pop()" aria-label="رجوع"><i class="ph ph-arrow-right"></i></button>
       <div class="flex-1"><h1>لجان ومسارات التطوع</h1><div class="sub">تحكم في حالة التقديم والمعلومات المنشورة</div></div>
       <button class="btn btn-sm btn-soft" onclick="renderCommitteesAdmin()"><i class="ph-bold ph-arrows-clockwise"></i> تحديث</button>
-    </div></div>
+    </div></header>
     <div class="scr-body tab-pad" id="committees-admin-list"></div>
   </div>
 
   <!-- ADMIN BROADCAST -->
   <div id="screen-a-broadcast" class="screen">
-    <div class="glass-header"><div class="hdr">
-      <button class="icon-btn" onclick="pop()"><i class="ph ph-arrow-right"></i></button>
+    <header class="glass-header"><div class="hdr">
+      <button class="icon-btn" onclick="pop()" aria-label="رجوع"><i class="ph ph-arrow-right"></i></button>
       <h1>بث تنبيه</h1>
-    </div></div>
+    </div></header>
     <div class="scr-body tab-pad" id="bc-box"></div>
   </div>
+  </main>
 
   <!-- BOTTOM NAVIGATION BARS — floating island (v100) -->
-  <div id="nav-student" class="bottom-nav hidden">
+  <nav id="nav-student" class="bottom-nav hidden" aria-label="التنقل الرئيسي للطالب">
     <div class="in">
       <button class="nav-btn active" data-screen="s-home" data-icon="ph-house" data-act="switchTab" data-arg1="s-home"><i class="ph-fill ph-house"></i><span>الرئيسية</span></button>
       <button class="nav-btn" data-screen="s-courses" data-icon="ph-book-bookmark" data-act="switchTab" data-arg1="s-courses"><i class="ph ph-book-bookmark"></i><span>كورساتي</span></button>
@@ -736,9 +740,9 @@
       <button class="nav-btn" data-screen="s-certs" data-icon="ph-certificate" data-act="switchTab" data-arg1="s-certs"><i class="ph ph-certificate"></i><span>شهاداتي</span></button>
       <button class="nav-btn" data-screen="s-profile" data-icon="ph-user" data-act="switchTab" data-arg1="s-profile"><i class="ph ph-user"></i><span>حسابي</span></button>
     </div>
-  </div>
+  </nav>
 
-  <div id="nav-volunteer" class="bottom-nav hidden">
+  <nav id="nav-volunteer" class="bottom-nav hidden" aria-label="التنقل الرئيسي للمتطوع">
     <div class="in">
       <button class="nav-btn active" data-screen="v-home" data-icon="ph-house" data-act="switchTab" data-arg1="v-home"><i class="ph-fill ph-house"></i><span>الرئيسية</span></button>
       <button class="nav-btn" data-screen="v-batches" data-icon="ph-users-three" data-act="switchTab" data-arg1="v-batches"><i class="ph ph-users-three"></i><span>المجموعات</span></button>
@@ -746,18 +750,16 @@
       <button class="nav-btn" data-screen="s-analytics" data-icon="ph-chart-line-up" data-act="switchTab" data-arg1="s-analytics"><i class="ph ph-chart-line-up"></i><span>التحليلات</span></button>
       <button class="nav-btn" data-screen="v-profile" data-icon="ph-user" data-act="switchTab" data-arg1="v-profile"><i class="ph ph-user"></i><span>حسابي</span></button>
     </div>
-  </div>
+  </nav>
 
-  <div id="nav-admin" class="bottom-nav hidden">
+  <nav id="nav-admin" class="bottom-nav hidden" aria-label="التنقل الرئيسي للإدارة">
     <div class="in">
       <button class="nav-btn active" data-screen="a-home" data-icon="ph-house" data-act="switchTab" data-arg1="a-home"><i class="ph-fill ph-house"></i><span>الرئيسية</span></button>
       <button class="nav-btn" data-screen="a-users" data-icon="ph-users" data-act="switchTab" data-arg1="a-users"><i class="ph ph-users"></i><span>المستخدمين</span></button>
       <button class="nav-btn" data-screen="a-courses" data-icon="ph-book-open" data-act="switchTab" data-arg1="a-courses"><i class="ph ph-book-open"></i><span>الكورسات</span></button>
       <button class="nav-btn" data-screen="s-analytics" data-icon="ph-chart-line-up" data-act="switchTab" data-arg1="s-analytics"><i class="ph ph-chart-line-up"></i><span>التحليلات</span></button>
     </div>
-  </div>
-
-  </div>
+  </nav>
 
 </div>
 

@@ -119,9 +119,9 @@
         '<div class="flex items-center justify-between mb-2 pb-2 border-b border-line">' +
           '<div><h3 class="text-base font-bold flex items-center gap-2"><i class="ph-duotone ph-list-dashes text-primary text-xl"></i><span>' + esc(opts.title) + '</span></h3>' +
           (opts.subtitle ? '<p class="text-xs text-muted mt-0.5">' + esc(opts.subtitle) + '</p>' : '') + '</div>' +
-          '<button class="w-8 h-8 rounded-full bg-surface-variant flex items-center justify-center" data-close><i class="ph-bold ph-x"></i></button>' +
+          '<button type="button" class="w-8 h-8 rounded-full bg-surface-variant flex items-center justify-center" data-close aria-label="إغلاق"><i class="ph-bold ph-x" aria-hidden="true"></i></button>' +
         '</div>' +
-        (items.length > 5 ? '<div class="relative my-2"><i class="ph-bold ph-magnifying-glass absolute right-3 top-3 text-muted text-sm"></i><input type="text" id="csp-search" placeholder="…" class="inp pr-9 text-xs py-2 w-full"></div>' : '') +
+        (items.length > 5 ? '<div class="relative my-2"><label class="sr-only" for="csp-search">بحث في القائمة</label><i class="ph-bold ph-magnifying-glass absolute right-3 top-3 text-muted text-sm" aria-hidden="true"></i><input type="text" id="csp-search" aria-label="بحث في القائمة" placeholder="…" class="inp pr-9 text-xs py-2 w-full"></div>' : '') +
         '<div class="overflow-y-auto flex-1 space-y-2 py-2" id="csp-list">' +
           items.map(function (item) {
             var on = item.value === opts.currentVal;
@@ -224,6 +224,63 @@
     if (el) el.textContent = val == null ? '' : String(val);
   }
 
+  function field(opts) {
+    opts = opts || {};
+    var id = opts.id || '';
+    var label = opts.label || '';
+    var labelClass = opts.srOnly ? 'sr-only' : 'lbl';
+    var req = opts.required ? ' <b aria-hidden="true">*</b>' : '';
+    var labelHtml = label ? '<label class="' + labelClass + '"' + (id ? ' for="' + esc(id) + '"' : '') + '>' + esc(label) + req + '</label>' : '';
+    var controlHtml = opts.control || '';
+    var errHtml = opts.errorId
+      ? '<span class="err-txt" id="' + esc(opts.errorId) + '" role="alert" aria-live="assertive" aria-atomic="true">' +
+        (opts.errorText ? '<i class="ph-fill ph-warning-circle" aria-hidden="true"></i> ' + esc(opts.errorText) : '') + '</span>'
+      : '';
+    if (opts.bare) return labelHtml + controlHtml + errHtml;
+    var wrapClass = opts.wrapClass ? ' class="' + esc(opts.wrapClass) + '"' : '';
+    return '<div' + wrapClass + '>' + labelHtml + controlHtml + errHtml + '</div>';
+  }
+
+  function setFieldError(inputId, errorId, message) {
+    var input = document.getElementById(inputId);
+    var err = document.getElementById(errorId);
+    if (input) {
+      input.classList.add('bad');
+      input.setAttribute('aria-invalid', 'true');
+      if (errorId) {
+        var existing = (input.getAttribute('aria-describedby') || '').trim();
+        var ids = existing ? existing.split(/\s+/) : [];
+        if (ids.indexOf(errorId) === -1) ids.push(errorId);
+        input.setAttribute('aria-describedby', ids.join(' '));
+      }
+    }
+    if (err) {
+      if (!err.getAttribute('role')) err.setAttribute('role', 'alert');
+      if (!err.getAttribute('aria-live')) err.setAttribute('aria-live', 'assertive');
+      err.setAttribute('aria-atomic', 'true');
+      if (typeof message === 'string' && message) {
+        err.innerHTML = '<i class="ph-fill ph-warning-circle" aria-hidden="true"></i> ' + esc(message);
+      }
+      err.classList.add('show');
+    }
+  }
+
+  function clearFieldError(inputId, errorId) {
+    var input = document.getElementById(inputId);
+    var err = document.getElementById(errorId);
+    if (input) {
+      input.classList.remove('bad');
+      input.removeAttribute('aria-invalid');
+      if (errorId) {
+        var existing = (input.getAttribute('aria-describedby') || '').trim();
+        var ids = existing ? existing.split(/\s+/).filter(function (x) { return x && x !== errorId; }) : [];
+        if (ids.length) input.setAttribute('aria-describedby', ids.join(' '));
+        else input.removeAttribute('aria-describedby');
+      }
+    }
+    if (err) err.classList.remove('show');
+  }
+
   function humanError(e) {
     var m = (e && (e.message || e.error_description || e.hint)) || String(e || '');
     var code = String((e && e.code) || '');
@@ -244,7 +301,8 @@
   w.RTCUI = {
     toast: toast, showConfirm: showConfirm, openSheet: openSheet, openPicker: openPicker,
     emptyState: emptyState, skeleton: skeleton, avatarHTML: avatarHTML, initialsOf: initialsOf,
-    fireConfetti: fireConfetti, setEl: setEl, humanError: humanError, esc: esc,
+    fireConfetti: fireConfetti, setEl: setEl, field: field, setFieldError: setFieldError,
+    clearFieldError: clearFieldError, humanError: humanError, esc: esc,
     safeColor: safeColor, safeIcon: safeIcon
   };
 })(window);
