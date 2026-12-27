@@ -33,9 +33,14 @@
       if (label) sheet.setAttribute('aria-label', label);
       sheet.setAttribute('tabindex', '-1');
     }
+    function isVisible(el) {
+      if (el.hidden || el.classList.contains('hidden') || el.style.display === 'none') return false;
+      var style = w.getComputedStyle ? w.getComputedStyle(el) : null;
+      return !style || (style.display !== 'none' && style.visibility !== 'hidden');
+    }
     function focusables() {
       return Array.prototype.slice.call(bg.querySelectorAll('button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])'))
-        .filter(function (el) { return !el.disabled && !el.classList.contains('hidden'); });
+        .filter(function (el) { return !el.disabled && isVisible(el); });
     }
     function keydown(event) {
       if (event.key === 'Escape') { event.preventDefault(); close(); return; }
@@ -43,7 +48,7 @@
       var items = focusables();
       if (!items.length) { event.preventDefault(); if (sheet) sheet.focus(); return; }
       var first = items[0], last = items[items.length - 1];
-      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      if (event.shiftKey && (document.activeElement === first || items.indexOf(document.activeElement) === -1)) { event.preventDefault(); last.focus(); }
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
     }
     bg.addEventListener('keydown', keydown);
@@ -111,6 +116,53 @@
     return { bg: bg, close: close };
   }
 
+  function attrsHTML(attrs) {
+    if (!attrs) return '';
+    return Object.keys(attrs).map(function (key) {
+      var val = attrs[key];
+      if (val === false || val === null || val === undefined) return '';
+      if (val === true) return ' ' + key;
+      return ' ' + key + '="' + esc(String(val)) + '"';
+    }).join('');
+  }
+
+  function pickerItemButton(item, selected) {
+    var on = !!selected;
+    return '<button type="button" class="csp-item p-3.5 rounded-xl border border-line bg-card flex items-center justify-between ' + (on ? 'border-primary' : '') + '" data-value="' + esc(item.value) + '" data-label="' + esc(item.label) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+      '<span class="flex items-center gap-3"><span class="w-10 h-10 rounded-xl ' + (on ? 'bg-primary text-white' : 'bg-primary/10 text-primary') + ' flex items-center justify-center text-lg"><i class="ph-duotone ' + esc(item.icon || 'ph-map-pin') + '"></i></span>' +
+      '<span class="block"><span class="block text-sm font-bold">' + esc(item.label) + (item.badge ? ' <span class="badge-mini">' + esc(item.badge) + '</span>' : '') + '</span>' +
+      (item.sub ? '<span class="block text-xs text-muted mt-0.5">' + esc(item.sub) + '</span>' : '') + '</span></span>' +
+      (on ? '<i class="ph-fill ph-check-circle text-primary text-xl"></i>' : '<i class="ph-bold ph-caret-left text-muted"></i>') +
+    '</button>';
+  }
+
+  function actionRowButton(opts) {
+    opts = opts || {};
+    var cls = 'row-item' + (opts.className ? ' ' + opts.className : '');
+    var iconCls = opts.iconClass || ('ph-duotone ' + esc(opts.icon || 'ph-caret-left'));
+    var iconStyle = opts.iconStyle ? ' style="' + esc(opts.iconStyle) + '"' : '';
+    var labelCls = opts.labelClass || 'text-sm font-semibold';
+    var labelStyle = opts.labelStyle ? ' style="' + esc(opts.labelStyle) + '"' : '';
+    var attrs = Object.assign({}, opts.attrs || {});
+    if (opts.id) attrs.id = opts.id;
+    if (opts.ariaLabel) attrs['aria-label'] = opts.ariaLabel;
+    var onclickAttr = opts.onclick ? ' onclick="' + opts.onclick + '"' : '';
+    var body = opts.sub
+      ? '<span class="flex-1 block"><span class="block ' + esc(labelCls) + '"' + labelStyle + '>' + esc(opts.label || '') + '</span><span class="block text-[10px] text-muted">' + esc(opts.sub) + '</span></span>'
+      : '<span class="' + esc(labelCls) + '"' + labelStyle + '>' + esc(opts.label || '') + '</span>';
+    return '<button type="button" class="' + esc(cls) + '"' + attrsHTML(attrs) + onclickAttr + '><i class="' + iconCls + '"' + iconStyle + '></i>' + body + '</button>';
+  }
+
+  function interactiveCardButton(opts) {
+    opts = opts || {};
+    var cls = opts.className || 'c-card';
+    var attrs = Object.assign({}, opts.attrs || {});
+    if (opts.id) attrs.id = opts.id;
+    if (opts.ariaLabel) attrs['aria-label'] = opts.ariaLabel;
+    var onclickAttr = opts.onclick ? ' onclick="' + opts.onclick + '"' : '';
+    return '<button type="button" class="' + esc(cls) + '"' + attrsHTML(attrs) + onclickAttr + '>' + (opts.content || '') + '</button>';
+  }
+
   function openPicker(opts) {
     var items = opts.items || [];
     var html =
@@ -119,18 +171,12 @@
         '<div class="flex items-center justify-between mb-2 pb-2 border-b border-line">' +
           '<div><h3 class="text-base font-bold flex items-center gap-2"><i class="ph-duotone ph-list-dashes text-primary text-xl"></i><span>' + esc(opts.title) + '</span></h3>' +
           (opts.subtitle ? '<p class="text-xs text-muted mt-0.5">' + esc(opts.subtitle) + '</p>' : '') + '</div>' +
-          '<button class="w-8 h-8 rounded-full bg-surface-variant flex items-center justify-center" data-close><i class="ph-bold ph-x"></i></button>' +
+          '<button type="button" class="w-8 h-8 rounded-full bg-surface-variant flex items-center justify-center" data-close aria-label="إغلاق"><i class="ph-bold ph-x"></i></button>' +
         '</div>' +
-        (items.length > 5 ? '<div class="relative my-2"><i class="ph-bold ph-magnifying-glass absolute right-3 top-3 text-muted text-sm"></i><input type="text" id="csp-search" placeholder="…" class="inp pr-9 text-xs py-2 w-full"></div>' : '') +
+        (items.length > 5 ? '<div class="relative my-2"><i class="ph-bold ph-magnifying-glass absolute right-3 top-3 text-muted text-sm"></i><input type="text" id="csp-search" placeholder="…" class="inp pr-9 text-xs py-2 w-full" aria-label="بحث"></div>' : '') +
         '<div class="overflow-y-auto flex-1 space-y-2 py-2" id="csp-list">' +
           items.map(function (item) {
-            var on = item.value === opts.currentVal;
-            return '<div class="csp-item p-3.5 rounded-xl border border-line bg-card flex items-center justify-between ' + (on ? 'border-primary' : '') + '" data-value="' + esc(item.value) + '" data-label="' + esc(item.label) + '">' +
-              '<div class="flex items-center gap-3"><div class="w-10 h-10 rounded-xl ' + (on ? 'bg-primary text-white' : 'bg-primary/10 text-primary') + ' flex items-center justify-center text-lg"><i class="ph-duotone ' + esc(item.icon || 'ph-map-pin') + '"></i></div>' +
-              '<div><div class="text-sm font-bold">' + esc(item.label) + (item.badge ? ' <span class="badge-mini">' + esc(item.badge) + '</span>' : '') + '</div>' +
-              (item.sub ? '<div class="text-xs text-muted mt-0.5">' + esc(item.sub) + '</div>' : '') + '</div></div>' +
-              (on ? '<i class="ph-fill ph-check-circle text-primary text-xl"></i>' : '<i class="ph-bold ph-caret-left text-muted"></i>') +
-            '</div>';
+            return pickerItemButton(item, item.value === opts.currentVal);
           }).join('') +
         '</div></div>';
     var sheet = openSheet(html, 'custom-select-picker');
@@ -139,7 +185,9 @@
       search.oninput = function () {
         var q = search.value.trim().toLowerCase();
         sheet.bg.querySelectorAll('.csp-item').forEach(function (el) {
-          el.style.display = el.textContent.toLowerCase().indexOf(q) !== -1 ? 'flex' : 'none';
+          var match = el.textContent.toLowerCase().indexOf(q) !== -1;
+          el.classList.toggle('hidden', !match);
+          el.style.display = match ? 'flex' : 'none';
         });
       };
     }
@@ -243,6 +291,7 @@
 
   w.RTCUI = {
     toast: toast, showConfirm: showConfirm, openSheet: openSheet, openPicker: openPicker,
+    pickerItemButton: pickerItemButton, actionRowButton: actionRowButton, interactiveCardButton: interactiveCardButton,
     emptyState: emptyState, skeleton: skeleton, avatarHTML: avatarHTML, initialsOf: initialsOf,
     fireConfetti: fireConfetti, setEl: setEl, humanError: humanError, esc: esc,
     safeColor: safeColor, safeIcon: safeIcon

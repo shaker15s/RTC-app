@@ -124,13 +124,13 @@
             </div>
             <div>
               <label class="lbl">الفرع الأقرب لك <b>*</b></label>
-              <div class="inp flex items-center justify-between cursor-pointer py-3" id="onb-branch-card" onclick="triggerBranchPickerOnb()">
-                <div class="flex items-center gap-2.5">
-                  <div class="w-7 h-7 rounded-lg bg-teal/10 text-teal flex items-center justify-center text-sm"><i class="ph-bold ph-map-pin"></i></div>
+              <button type="button" class="inp flex items-center justify-between cursor-pointer py-3" id="onb-branch-card" onclick="triggerBranchPickerOnb()">
+                <span class="flex items-center gap-2.5">
+                  <span class="w-7 h-7 rounded-lg bg-teal/10 text-teal flex items-center justify-center text-sm"><i class="ph-bold ph-map-pin"></i></span>
                   <span class="font-bold text-xs" id="onb-branch-lbl">اضغط لاختيار الفرع</span>
-                </div>
+                </span>
                 <i class="ph-bold ph-caret-down text-muted text-xs"></i>
-              </div>
+              </button>
               <input type="hidden" id="onb-address" value="">
               <span class="err-txt" id="err-branch"><i class="ph-fill ph-warning-circle"></i> اختر الفرع الأقرب لك</span>
             </div>
@@ -202,12 +202,12 @@
               <div id="sh-next-lect"></div>
             </div>
             <div>
-              <div class="sec-t">دوراتي التدريبية <a onclick="switchTab('s-courses')">عرض الكل</a></div>
+              <div class="sec-t">دوراتي التدريبية <button type="button" onclick="switchTab('s-courses')">عرض الكل</button></div>
               <div id="sh-courses" class="flex flex-col gap-3"></div>
             </div>
           </div>
           <div>
-            <div class="sec-t">آخر الإنجازات <a onclick="switchTab('s-points')">عرض الشارات</a></div>
+            <div class="sec-t">آخر الإنجازات <button type="button" onclick="switchTab('s-points')">عرض الشارات</button></div>
             <div id="sh-badges" class="flex gap-3 overflow-x-auto pb-2"></div>
           </div>
         </div>
@@ -304,17 +304,17 @@
         </div>
         <div class="sec-t">الإعدادات والأدوات</div>
         <div class="card overflow-hidden">
-            <div class="row-item" onclick="push('s-checkin')"><i class="ph-duotone ph-qr-code"></i><span class="text-sm font-semibold">تسجيل حضوري برمز المحاضرة</span></div>
-          <div class="row-item" onclick="push('s-excuse')"><i class="ph-duotone ph-first-aid"></i><span class="text-sm font-semibold">طلب عذر غياب</span></div>
-          <div class="row-item" onclick="push('s-ledger')"><i class="ph-duotone ph-list-numbers"></i><span class="text-sm font-semibold">كشف حساب النقاط</span></div>
-          <div class="row-item" onclick="shareApp()"><i class="ph-duotone ph-share-network"></i><span class="text-sm font-semibold">مشاركة التطبيق (شارة سوشيال)</span></div>
-          <div class="row-item" onclick="enableRTCNotifications()"><i class="ph-duotone ph-bell-ringing"></i><span class="text-sm font-semibold">تفعيل الإشعارات وتذكير المحاضرات</span></div>
-          <div class="row-item" onclick="toggleDark()"><i class="ph-duotone ph-moon"></i><span class="text-sm font-semibold">تبديل الوضع الليلي / النهارى</span></div>
+          <button type="button" class="row-item" onclick="push('s-checkin')"><i class="ph-duotone ph-qr-code"></i><span class="text-sm font-semibold">تسجيل حضوري برمز المحاضرة</span></button>
+          <button type="button" class="row-item" onclick="push('s-excuse')"><i class="ph-duotone ph-first-aid"></i><span class="text-sm font-semibold">طلب عذر غياب</span></button>
+          <button type="button" class="row-item" onclick="push('s-ledger')"><i class="ph-duotone ph-list-numbers"></i><span class="text-sm font-semibold">كشف حساب النقاط</span></button>
+          <button type="button" class="row-item" onclick="shareApp()"><i class="ph-duotone ph-share-network"></i><span class="text-sm font-semibold">مشاركة التطبيق (شارة سوشيال)</span></button>
+          <button type="button" class="row-item" onclick="enableRTCNotifications()"><i class="ph-duotone ph-bell-ringing"></i><span class="text-sm font-semibold">تفعيل الإشعارات وتذكير المحاضرات</span></button>
+          <button type="button" class="row-item" onclick="toggleDark()"><i class="ph-duotone ph-moon"></i><span class="text-sm font-semibold">تبديل الوضع الليلي / النهارى</span></button>
           <div class="row-item" style="cursor:default"><i class="ph-duotone ph-translate"></i><span class="text-sm font-semibold">لغة الواجهة: العربية</span></div>
-          <div class="row-item hidden" data-pwa-install onclick="installRTCApp()"><i class="ph-duotone ph-device-mobile-down"></i><span class="text-sm font-semibold">تثبيت التطبيق على الجهاز</span></div>
+          <button type="button" class="row-item hidden" data-pwa-install onclick="installRTCApp()"><i class="ph-duotone ph-device-mobile-down"></i><span class="text-sm font-semibold">تثبيت التطبيق على الجهاز</span></button>
           <a class="row-item" href="privacy.html"><i class="ph-duotone ph-shield-check"></i><span class="text-sm font-semibold">الخصوصية والتحكم في البيانات</span></a>
-          <div class="row-item" onclick="resetAppData()"><i class="ph-duotone ph-trash" style="color:var(--red)"></i><span class="text-sm font-semibold" style="color:var(--red)">مسح الذاكرة المؤقتة</span></div>
-          <div class="row-item" onclick="push('support')"><i class="ph-duotone ph-lifebuoy"></i><span class="text-sm font-semibold">المساعدة والدعم الفني</span></div>
+          <button type="button" class="row-item" onclick="resetAppData()"><i class="ph-duotone ph-trash" style="color:var(--red)"></i><span class="text-sm font-semibold" style="color:var(--red)">مسح الذاكرة المؤقتة</span></button>
+          <button type="button" class="row-item" onclick="push('support')"><i class="ph-duotone ph-lifebuoy"></i><span class="text-sm font-semibold">المساعدة والدعم الفني</span></button>
         </div>
         <button class="btn btn-danger btn-mid w-full" onclick="askLogout()"><i class="ph-bold ph-sign-out"></i> تسجيل الخروج</button>
       </div>
@@ -332,16 +332,16 @@
         <div class="flex flex-col gap-2 mb-3">
           <label class="sr-only" for="explore-search">ابحث في الكورسات</label>
           <input class="inp" id="explore-search" type="search" inputmode="search" autocomplete="off" placeholder="ابحث عن اسم كورس أو تصنيف..." oninput="filterExploreCourses(this.value)">
-          <div class="card p-3 flex items-center justify-between cursor-pointer active:scale-95 transition-transform border border-line hover:border-primary" onclick="triggerExploreBranchPickerUI()">
-            <div class="flex items-center gap-2.5">
-              <div class="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center text-base"><i class="ph-bold ph-map-pin"></i></div>
-              <div>
-                <div class="text-[11px] text-muted">تصفية الكورسات حسب الفرع</div>
-                <div class="text-xs font-bold text-main" id="explore-branch-val-txt">🌐 جميع الفروع المتاحة</div>
-              </div>
-            </div>
+          <button type="button" class="card p-3 flex items-center justify-between cursor-pointer active:scale-95 transition-transform border border-line hover:border-primary" onclick="triggerExploreBranchPickerUI()">
+            <span class="flex items-center gap-2.5">
+              <span class="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center text-base"><i class="ph-bold ph-map-pin"></i></span>
+              <span class="block">
+                <span class="block text-[11px] text-muted">تصفية الكورسات حسب الفرع</span>
+                <span class="block text-xs font-bold text-main" id="explore-branch-val-txt">🌐 جميع الفروع المتاحة</span>
+              </span>
+            </span>
             <i class="ph-bold ph-caret-down text-muted"></i>
-          </div>
+          </button>
           <input type="hidden" id="explore-branch-select" value="الكل">
         </div>
         <div id="explore-list" class="flex flex-col gap-3 grid-desktop"></div>
@@ -398,14 +398,14 @@
         <div>
           <div class="sec-t">إدارة النظام الكلية</div>
           <div class="card overflow-hidden">
-            <div class="row-item" onclick="push('a-users')"><i class="ph-duotone ph-users"></i><span class="text-sm font-semibold">إدارة الطلاب والمتطوعين</span></div>
-            <div class="row-item" onclick="push('a-courses')"><i class="ph-duotone ph-book-open"></i><span class="text-sm font-semibold">إدارة الكورسات والمجموعات</span></div>
-            <div class="row-item" onclick="push('s-analytics')"><i class="ph-duotone ph-chart-line-up"></i><span class="text-sm font-semibold text-teal font-bold">لوحة البيانات الحقيقية والتحليلات</span></div>
-            <div class="row-item" onclick="push('a-certs')"><i class="ph-duotone ph-certificate"></i><span class="text-sm font-semibold">إدارة وتوثيق الشهادات</span></div>
-            <div class="row-item" onclick="push('a-broadcast')"><i class="ph-duotone ph-megaphone"></i><span class="text-sm font-semibold">بث تنبيه للفرع أو للجميع</span></div>
-            <div class="row-item" onclick="push('a-branches')"><i class="ph-duotone ph-buildings"></i><span class="text-sm font-semibold">دليل الفروع</span></div>
-            <div class="row-item" onclick="push('a-committees')"><i class="ph-duotone ph-hand-heart"></i><span class="text-sm font-semibold">لجان ومسارات التطوع</span></div>
-            <div class="row-item" onclick="push('a-settings')"><i class="ph-duotone ph-gear"></i><span class="text-sm font-semibold">إعدادات النظام العامة</span></div>
+            <button type="button" class="row-item" onclick="push('a-users')"><i class="ph-duotone ph-users"></i><span class="text-sm font-semibold">إدارة الطلاب والمتطوعين</span></button>
+            <button type="button" class="row-item" onclick="push('a-courses')"><i class="ph-duotone ph-book-open"></i><span class="text-sm font-semibold">إدارة الكورسات والمجموعات</span></button>
+            <button type="button" class="row-item" onclick="push('s-analytics')"><i class="ph-duotone ph-chart-line-up"></i><span class="text-sm font-semibold text-teal font-bold">لوحة البيانات الحقيقية والتحليلات</span></button>
+            <button type="button" class="row-item" onclick="push('a-certs')"><i class="ph-duotone ph-certificate"></i><span class="text-sm font-semibold">إدارة وتوثيق الشهادات</span></button>
+            <button type="button" class="row-item" onclick="push('a-broadcast')"><i class="ph-duotone ph-megaphone"></i><span class="text-sm font-semibold">بث تنبيه للفرع أو للجميع</span></button>
+            <button type="button" class="row-item" onclick="push('a-branches')"><i class="ph-duotone ph-buildings"></i><span class="text-sm font-semibold">دليل الفروع</span></button>
+            <button type="button" class="row-item" onclick="push('a-committees')"><i class="ph-duotone ph-hand-heart"></i><span class="text-sm font-semibold">لجان ومسارات التطوع</span></button>
+            <button type="button" class="row-item" onclick="push('a-settings')"><i class="ph-duotone ph-gear"></i><span class="text-sm font-semibold">إعدادات النظام العامة</span></button>
           </div>
         </div>
       </div>
@@ -433,11 +433,11 @@
       </div>
       <div class="p-4 flex flex-col gap-4">
         <div class="av-row">
-          <div class="av-big avatar" id="ep-av" onclick="document.getElementById('ep-avatar-file').click()">؟
+          <button type="button" class="av-big avatar" id="ep-av" aria-label="تغيير الصورة الشخصية" onclick="document.getElementById('ep-avatar-file').click()">؟
             <span class="av-cam"><i class="ph ph-camera"></i></span>
-          </div>
+          </button>
           <input type="file" id="ep-avatar-file" accept="image/*" class="hidden" onchange="editAvatar(event)">
-          <button class="chip text-xs mt-1" onclick="document.getElementById('ep-avatar-file').click()"><i class="ph ph-upload-simple"></i> تغيير الصورة الشخصية</button>
+          <button type="button" class="chip text-xs mt-1" onclick="document.getElementById('ep-avatar-file').click()"><i class="ph ph-upload-simple"></i> تغيير الصورة الشخصية</button>
         </div>
         <div>
           <label class="lbl">الاسم الثلاثي / الرباعي</label>
@@ -449,16 +449,16 @@
         </div>
         <div>
           <label class="lbl">الفرع الأقرب لك</label>
-          <div class="card p-3.5 flex items-center justify-between cursor-pointer active:scale-95 transition-transform border border-line hover:border-primary" onclick="triggerEditProfileBranchPickerUI()">
-            <div class="flex items-center gap-3">
-              <div class="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center text-lg"><i class="ph-bold ph-buildings"></i></div>
-              <div>
-                <div class="text-xs text-muted">الفرع الأقرب لك</div>
-                <div class="text-sm font-bold text-main" id="ep-branch-val-txt">فرع فيصل — الطوابق (الجيزة)</div>
-              </div>
-            </div>
+          <button type="button" class="card p-3.5 flex items-center justify-between cursor-pointer active:scale-95 transition-transform border border-line hover:border-primary" onclick="triggerEditProfileBranchPickerUI()">
+            <span class="flex items-center gap-3">
+              <span class="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center text-lg"><i class="ph-bold ph-buildings"></i></span>
+              <span class="block">
+                <span class="block text-xs text-muted">الفرع الأقرب لك</span>
+                <span class="block text-sm font-bold text-main" id="ep-branch-val-txt">فرع فيصل — الطوابق (الجيزة)</span>
+              </span>
+            </span>
             <i class="ph-bold ph-caret-down text-muted"></i>
-          </div>
+          </button>
           <input type="hidden" id="ep-branch" value="">
         </div>
         <button class="btn btn-primary btn-big w-full mt-3" data-act="saveEditProfile" data-busy-label="جاري الحفظ"><i class="ph ph-floppy-disk"></i> حفظ التعديلات</button>
@@ -551,10 +551,10 @@
         </div>
         <div class="sec-t">الإعدادات</div>
         <div class="card overflow-hidden">
-          <div class="row-item" onclick="push('v-excuses')"><i class="ph-duotone ph-first-aid"></i><span class="text-sm font-semibold">مراجعة طلبات الأعذار</span></div>
-          <div class="row-item" onclick="toggleDark()"><i class="ph-duotone ph-moon"></i><span class="text-sm font-semibold">تبديل الوضع الليلي / النهارى</span></div>
+          <button type="button" class="row-item" onclick="push('v-excuses')"><i class="ph-duotone ph-first-aid"></i><span class="text-sm font-semibold">مراجعة طلبات الأعذار</span></button>
+          <button type="button" class="row-item" onclick="toggleDark()"><i class="ph-duotone ph-moon"></i><span class="text-sm font-semibold">تبديل الوضع الليلي / النهارى</span></button>
           <div class="row-item" style="cursor:default"><i class="ph-duotone ph-translate"></i><span class="text-sm font-semibold">لغة الواجهة: العربية</span></div>
-          <div class="row-item" onclick="resetAppData()"><i class="ph-duotone ph-trash text-red-500"></i><span class="text-sm font-semibold text-red-500">مسح الذاكرة المؤقتة</span></div>
+          <button type="button" class="row-item" onclick="resetAppData()"><i class="ph-duotone ph-trash text-red-500"></i><span class="text-sm font-semibold text-red-500">مسح الذاكرة المؤقتة</span></button>
         </div>
         <button class="btn btn-danger btn-mid w-full" onclick="askLogout()"><i class="ph ph-sign-out"></i> تسجيل الخروج</button>
       </div>
@@ -595,16 +595,16 @@
     <div class="scr-body tab-pad">
       <div class="mb-3">
         <label class="lbl">تصفية حسب الفرع</label>
-        <div class="card p-3 flex items-center justify-between cursor-pointer active:scale-95 transition-transform border border-line hover:border-primary" onclick="triggerVolunteerBranchPickerUI()">
-          <div class="flex items-center gap-2.5">
-            <div class="w-8 h-8 rounded-xl bg-teal-50 text-teal flex items-center justify-center text-base"><i class="ph-bold ph-funnel"></i></div>
-            <div>
-              <div class="text-[11px] text-muted">تصفية حسب الفرع</div>
-              <div class="text-xs font-bold text-main" id="vc-branch-val-txt">🌐 جميع الفروع المتاحة</div>
-            </div>
-          </div>
+        <button type="button" class="card p-3 flex items-center justify-between cursor-pointer active:scale-95 transition-transform border border-line hover:border-primary" onclick="triggerVolunteerBranchPickerUI()">
+          <span class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-xl bg-teal-50 text-teal flex items-center justify-center text-base"><i class="ph-bold ph-funnel"></i></span>
+            <span class="block">
+              <span class="block text-[11px] text-muted">تصفية حسب الفرع</span>
+              <span class="block text-xs font-bold text-main" id="vc-branch-val-txt">🌐 جميع الفروع المتاحة</span>
+            </span>
+          </span>
           <i class="ph-bold ph-caret-down text-muted"></i>
-        </div>
+        </button>
         <input type="hidden" id="vc-branch-select" value="الكل">
       </div>
       <div id="vc-list" class="flex flex-col gap-3 grid-desktop"></div>
@@ -645,13 +645,13 @@
     </div></div>
     <div class="scr-body tab-pad flex flex-col gap-4">
       <div class="card overflow-hidden">
-        <div class="row-item" onclick="toggleDark()"><i class="ph-duotone ph-moon"></i><span class="text-sm font-semibold">تبديل الوضع الليلي / النهارى</span></div>
+        <button type="button" class="row-item" onclick="toggleDark()"><i class="ph-duotone ph-moon"></i><span class="text-sm font-semibold">تبديل الوضع الليلي / النهارى</span></button>
         <div class="row-item" style="cursor:default"><i class="ph-duotone ph-translate"></i><span class="text-sm font-semibold">لغة الواجهة: العربية</span></div>
-        <div class="row-item" onclick="push('a-branches')"><i class="ph-duotone ph-buildings"></i><span class="text-sm font-semibold">دليل الفروع</span></div>
-        <div class="row-item" onclick="push('a-broadcast')"><i class="ph-duotone ph-megaphone"></i><span class="text-sm font-semibold">بث تنبيه</span></div>
+        <button type="button" class="row-item" onclick="push('a-branches')"><i class="ph-duotone ph-buildings"></i><span class="text-sm font-semibold">دليل الفروع</span></button>
+        <button type="button" class="row-item" onclick="push('a-broadcast')"><i class="ph-duotone ph-megaphone"></i><span class="text-sm font-semibold">بث تنبيه</span></button>
         <a class="row-item" href="privacy.html"><i class="ph-duotone ph-shield-check"></i><span class="text-sm font-semibold">سياسة الخصوصية</span></a>
         <a class="row-item" href="terms.html"><i class="ph-duotone ph-scroll"></i><span class="text-sm font-semibold">شروط الاستخدام</span></a>
-        <div class="row-item" onclick="resetAppData()"><i class="ph-duotone ph-trash text-red-500"></i><span class="text-sm font-semibold text-red-500">مسح الذاكرة المحفوظة بالكامل</span></div>
+        <button type="button" class="row-item" onclick="resetAppData()"><i class="ph-duotone ph-trash text-red-500"></i><span class="text-sm font-semibold text-red-500">مسح الذاكرة المحفوظة بالكامل</span></button>
       </div>
       <button class="btn btn-danger btn-mid w-full" onclick="askLogout()"><i class="ph ph-sign-out"></i> تسجيل الخروج</button>
     </div>
