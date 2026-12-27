@@ -1655,13 +1655,11 @@ async function renderAdminHome() {
   setEl('ah-name', CURRENT_PROFILE.full_name);
   try {
     var d = await API.fetchAnalyticsBundle();
-    var students = d.profs.filter(function (p) { return p.role === 'student'; }).length;
-    var vols = d.profs.filter(function (p) { return p.role === 'volunteer'; }).length;
     var kpis = [
-      { label: 'الطلاب', value: students, icon: 'ph-fill ph-student', color: 'var(--primary)' },
-      { label: 'المتطوعون', value: vols, icon: 'ph-fill ph-hand-heart', color: 'var(--teal)' },
-      { label: 'الكورسات', value: d.courses.length, icon: 'ph-fill ph-book-open', color: 'var(--gold)' },
-      { label: 'الشهادات', value: d.certs.length, icon: 'ph-fill ph-certificate', color: 'var(--red)' }
+      { label: 'الطلاب', value: d.studentsCount, icon: 'ph-fill ph-student', color: 'var(--primary)' },
+      { label: 'المتطوعون', value: d.volunteersCount, icon: 'ph-fill ph-hand-heart', color: 'var(--teal)' },
+      { label: 'الكورسات', value: d.coursesCount, icon: 'ph-fill ph-book-open', color: 'var(--gold)' },
+      { label: 'الشهادات', value: d.certsCount, icon: 'ph-fill ph-certificate', color: 'var(--red)' }
     ];
     var statsEl = document.getElementById('ah-stats');
     if (statsEl) statsEl.innerHTML = kpis.map(function (k) {
@@ -2013,30 +2011,27 @@ async function renderAnalytics() {
   body.innerHTML = UI.skeleton(4);
   try {
     var d = await API.fetchAnalyticsBundle();
-    var students = d.profs.filter(function (p) { return p.role === 'student'; });
-    var vols = d.profs.filter(function (p) { return p.role === 'volunteer'; });
-    var present = d.att.filter(function (a) { return a.status === 'present'; }).length;
-    var attRate = d.att.length ? Math.round(present / d.att.length * 100) : 0;
+    var attRate = d.attendanceTotal ? Math.round(d.attendancePresent / d.attendanceTotal * 100) : 0;
     var light = CURRENT_PROFILE && CURRENT_PROFILE.role === 'volunteer';
     body.innerHTML =
       '<div class="grid grid-cols-2 gap-3">' +
-      [{ l: 'الطلاب', v: students.length, i: 'ph-fill ph-student', c: 'var(--primary)' },
-        { l: 'المتطوعون', v: vols.length, i: 'ph-fill ph-hand-heart', c: 'var(--teal)' },
-        { l: 'الكورسات', v: d.courses.length, i: 'ph-fill ph-book-open', c: 'var(--gold)' },
-        { l: 'المجموعات', v: d.batches.length, i: 'ph-fill ph-users-three', c: '#7a30d8' },
-        { l: 'التسجيلات', v: d.enroll.length, i: 'ph-fill ph-clipboard-text', c: '#0b6e63' },
-        { l: 'الشهادات', v: d.certs.length, i: 'ph-fill ph-certificate', c: 'var(--red)' },
-        { l: 'سجلات الحضور', v: d.att.length, i: 'ph-fill ph-calendar-check', c: '#1e40af' },
+      [{ l: 'الطلاب', v: d.studentsCount, i: 'ph-fill ph-student', c: 'var(--primary)' },
+        { l: 'المتطوعون', v: d.volunteersCount, i: 'ph-fill ph-hand-heart', c: 'var(--teal)' },
+        { l: 'الكورسات', v: d.coursesCount, i: 'ph-fill ph-book-open', c: 'var(--gold)' },
+        { l: 'المجموعات', v: d.batchesCount, i: 'ph-fill ph-users-three', c: '#7a30d8' },
+        { l: 'التسجيلات', v: d.enrollmentsCount, i: 'ph-fill ph-clipboard-text', c: '#0b6e63' },
+        { l: 'الشهادات', v: d.certsCount, i: 'ph-fill ph-certificate', c: 'var(--red)' },
+        { l: 'سجلات الحضور', v: d.attendanceTotal, i: 'ph-fill ph-calendar-check', c: '#1e40af' },
         { l: 'معدل الحضور', v: attRate + '%', i: 'ph-fill ph-chart-line-up', c: '#854d0e' }
       ].map(function (k) {
         return '<div class="kpi-card card p-3"><i class="' + k.i + '" style="font-size:20px;color:' + k.c + '"></i><div class="text-xl font-bold mt-2">' + k.v + '</div><div class="text-xs text-muted">' + k.l + '</div></div>';
       }).join('') + '</div>' +
       (light ? '<p class="text-[11px] text-muted mt-3">عرض تشغيلي. التفاصيل الشخصية الكاملة للمشرف فقط.</p>' : '') +
       '<div class="sec-t mt-4">أحدث الحسابات</div><div class="card overflow-hidden">' +
-      d.profs.slice(0, 12).map(function (p) {
+      d.recentProfiles.slice(0, 12).map(function (p) {
         return '<div class="p-3 flex items-center justify-between border-b border-line last:border-0"><div class="flex items-center gap-2"><div class="avatar w-8 h-8 text-xs">' + UI.avatarHTML(p) + '</div>' +
           '<div><div class="font-bold text-sm">' + esc(p.full_name || '—') + '</div>' +
-          '<div class="text-[10px] text-muted">' + esc(p.role) + (CURRENT_PROFILE.role === 'admin' ? ' · ' + esc(p.email || '') : '') + '</div></div></div>' +
+          '<div class="text-[10px] text-muted">' + esc(p.role) + (CURRENT_PROFILE && CURRENT_PROFILE.role === 'admin' ? ' · ' + esc(p.email || '') : '') + '</div></div></div>' +
           '<span class="text-[10px] text-muted">' + (p.points || 0) + ' ن</span></div>';
       }).join('') + '</div>';
   } catch (e) { body.innerHTML = UI.emptyState('ph-warning', 'تعذر التحميل', UI.humanError(e), t('retry'), 'renderAnalytics()'); }

@@ -340,28 +340,18 @@
   }
 
   async function fetchAnalyticsBundle() {
-    var client = sb();
-    var isAdmin = !!(w.CURRENT_PROFILE && w.CURRENT_PROFILE.role === 'admin');
-    var profilesPromise = isAdmin
-      ? fetchAllProfiles().then(function (data) { return { data: data }; })
-      : client.from('profiles').select('id, full_name, role, branch_id, points, created_at, status');
-    var batchQuery = client.from('batches').select('id, name, branch_id, sessions_done, schedule, is_active').eq('is_active', true);
-    if (!isAdmin && w.CURRENT_PROFILE && w.CURRENT_PROFILE.role === 'volunteer') batchQuery = batchQuery.eq('instructor_id', w.CURRENT_PROFILE.id);
-    var pack = await Promise.all([
-      profilesPromise,
-      client.from('courses').select('id, title, is_active').eq('is_active', true),
-      batchQuery,
-      client.from('certs').select('id'),
-      client.from('attendance').select('id, status, created_at'),
-      client.from('enrollments').select('id')
-    ]);
+    var data = await rpc('get_analytics_summary');
+    var s = data && typeof data === 'object' ? data : {};
     return {
-      profs: pack[0].data || [],
-      courses: pack[1].data || [],
-      batches: pack[2].data || [],
-      certs: pack[3].data || [],
-      att: pack[4].data || [],
-      enroll: pack[5].data || []
+      studentsCount: Number(s.students_count) || 0,
+      volunteersCount: Number(s.volunteers_count) || 0,
+      coursesCount: Number(s.courses_count) || 0,
+      batchesCount: Number(s.batches_count) || 0,
+      enrollmentsCount: Number(s.enrollments_count) || 0,
+      certsCount: Number(s.certs_count) || 0,
+      attendanceTotal: Number(s.attendance_total) || 0,
+      attendancePresent: Number(s.attendance_present) || 0,
+      recentProfiles: Array.isArray(s.recent_profiles) ? s.recent_profiles : []
     };
   }
 
