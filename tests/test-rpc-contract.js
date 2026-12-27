@@ -11,6 +11,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const vm = require('vm');
 
 const ROOT = path.join(__dirname, '..');
 let failures = 0;
@@ -169,11 +170,174 @@ check(
   reconcileSql.includes("NOTIFY pgrst, 'reload schema';")
 );
 
-console.log('\n----------------------------------------');
-if (failures > 0) {
-  console.error(`❌ Stage 0 Tests failed with ${failures} error(s).\n`);
-  process.exit(1);
-} else {
-  console.log(`✅ All Stage 0 RPC contract and security tests passed!\n`);
-  process.exit(0);
+// 10. Analytics summary RPC migration, schema, and runtime contract checks
+console.log('\n[Stage 0] Analytics Summary RPC Contract & Runtime Checks:');
+const analyticsSql = read('supabase/migrations/20260815120000_analytics_summary_rpc.sql');
+const fullSchemaSql = read('supabase_schema.sql');
+
+check(
+  'Analytics migration defines public.get_analytics_summary() as SECURITY DEFINER with search_path = public',
+  analyticsSql.includes('CREATE OR REPLACE FUNCTION public.get_analytics_summary()') &&
+  analyticsSql.includes('SECURITY DEFINER') &&
+  analyticsSql.includes('SET search_path = public')
+);
+
+check(
+  'get_analytics_summary rejects students and anonymous callers with unauthorized',
+  analyticsSql.includes('IF v_uid IS NULL OR NOT public.is_staff() THEN') &&
+  analyticsSql.includes("RAISE EXCEPTION 'unauthorized'")
+);
+
+check(
+  'get_analytics_summary revokes PUBLIC/anon and grants EXECUTE only to authenticated',
+  analyticsSql.includes('REVOKE ALL ON FUNCTION public.get_analytics_summary() FROM PUBLIC, anon;') &&
+  analyticsSql.includes('GRANT EXECUTE ON FUNCTION public.get_analytics_summary() TO authenticated;')
+);
+
+check(
+  'get_analytics_summary scopes volunteer counts and profiles to owned batches and limits recent_profiles to 12',
+  analyticsSql.includes('b.instructor_id = v_uid') &&
+  analyticsSql.includes('ORDER BY p.created_at DESC') &&
+  analyticsSql.includes('LIMIT 12')
+);
+
+const volunteerBranch = analyticsSql.split('ELSE')[1] || '';
+check(
+  'get_analytics_summary omits email from recent_profiles in the non-admin (volunteer) branch',
+  volunteerBranch.includes("'full_name', p.full_name") &&
+  !volunteerBranch.includes("'email'")
+);
+
+check(
+  'Analytics migration reloads PostgREST schema cache',
+  analyticsSql.includes("NOTIFY pgrst, 'reload schema';")
+);
+
+check(
+  'supabase_schema.sql defines get_analytics_summary and preserves admin_list_profiles',
+  fullSchemaSql.includes('CREATE OR REPLACE FUNCTION public.get_analytics_summary()') &&
+  fullSchemaSql.includes('CREATE OR REPLACE FUNCTION public.admin_list_profiles()')
+);
+
+const fetchAnalyticsMatch = apiJs.match(/async function fetchAnalyticsBundle\(\)[\s\S]*?\n  \}/);
+const fetchAnalyticsBody = fetchAnalyticsMatch ? fetchAnalyticsMatch[0] : '';
+check(
+  'fetchAnalyticsBundle calls get_analytics_summary RPC with zero direct table selects and no public cache writes',
+  fetchAnalyticsBody.includes("rpc('get_analytics_summary')") &&
+  !fetchAnalyticsBody.includes('.from(') &&
+  !fetchAnalyticsBody.includes('fetchAllProfiles') &&
+  !fetchAnalyticsBody.includes('writePublicCache')
+);
+
+async function runAnalyticsRuntimeChecks() {
+  const rpcCalls = [];
+  const fromCalls = [];
+  let mockResponse = {
+    data: {
+      students_count: 2450,
+      volunteers_count: 85,
+      courses_count: 18,
+      batches_count: 42,
+      enrollments_count: 5120,
+      certs_count: 1340,
+      attendance_total: 12340,
+      attendance_present: 10859,
+      recent_profiles: Array.from({ length: 12 }, (_, i) => ({
+        id: `u-${i}`,
+        full_name: `طالب ${i + 1}`,
+        role: 'student',
+        status: 'active',
+        points: 100 + i,
+        email: `student${i + 1}@example.com`
+      }))
+    },
+    error: null
+  };
+
+  const sandbox = {
+    window: {
+      location: { origin: 'https://app.example', pathname: '/', href: 'https://app.example/', search: '', hash: '' },
+      localStorage: { getItem: () => null, setItem: () => { throw new Error('unexpected localStorage write'); } },
+      supabaseClient: {
+        rpc: async (name, args) => {
+          rpcCalls.push({ name, args });
+          return mockResponse;
+        },
+        from: (table) => {
+          fromCalls.push(table);
+          throw new Error(`unexpected direct table select on ${table}`);
+        }
+      }
+    },
+    URL,
+    URLSearchParams,
+    console
+  };
+  sandbox.window.window = sandbox.window;
+  vm.runInNewContext(apiJs, sandbox);
+
+  const summary = await sandbox.window.RTCApi.fetchAnalyticsBundle();
+  check(
+    'Runtime: fetchAnalyticsBundle executes exactly 1 RPC call and 0 table selects',
+    rpcCalls.length === 1 && rpcCalls[0].name === 'get_analytics_summary' && fromCalls.length === 0
+  );
+  check(
+    'Runtime: fetchAnalyticsBundle preserves exact totals > 1,000 rows without truncation',
+    summary.studentsCount === 2450 &&
+    summary.enrollmentsCount === 5120 &&
+    summary.certsCount === 1340 &&
+    summary.attendanceTotal === 12340 &&
+    summary.attendancePresent === 10859 &&
+    summary.recentProfiles.length === 12
+  );
+  const attRate = summary.attendanceTotal ? Math.round(summary.attendancePresent / summary.attendanceTotal * 100) : 0;
+  check(
+    'Runtime: attendance percentage matches Math.round(present / total * 100)',
+    attRate === 88
+  );
+
+  mockResponse = {
+    data: {
+      students_count: 14,
+      volunteers_count: 1,
+      courses_count: 18,
+      batches_count: 2,
+      enrollments_count: 16,
+      certs_count: 5,
+      attendance_total: 0,
+      attendance_present: 0,
+      recent_profiles: [{ id: 'v-1', full_name: 'متطوع 1', role: 'volunteer', status: 'active', points: 50 }]
+    },
+    error: null
+  };
+  const volSummary = await sandbox.window.RTCApi.fetchAnalyticsBundle();
+  const emptyRate = volSummary.attendanceTotal ? Math.round(volSummary.attendancePresent / volSummary.attendanceTotal * 100) : 0;
+  check(
+    'Runtime: volunteer summary omits email and handles 0 attendance cleanly',
+    volSummary.recentProfiles.every((p) => !Object.prototype.hasOwnProperty.call(p, 'email')) &&
+    emptyRate === 0
+  );
+
+  mockResponse = { data: null, error: new Error('unauthorized') };
+  let rejected = false;
+  try {
+    await sandbox.window.RTCApi.fetchAnalyticsBundle();
+  } catch (err) {
+    rejected = /unauthorized/i.test(err && err.message);
+  }
+  check('Runtime: unauthorized RPC error propagates cleanly', rejected);
+
+  console.log('\n----------------------------------------');
+  if (failures > 0) {
+    console.error(`❌ Stage 0 Tests failed with ${failures} error(s).\n`);
+    process.exit(1);
+  } else {
+    console.log(`✅ All Stage 0 RPC contract and security tests passed!\n`);
+    process.exit(0);
+  }
 }
+
+runAnalyticsRuntimeChecks().catch((err) => {
+  console.error('❌ Unexpected test failure:', err);
+  process.exit(1);
+});

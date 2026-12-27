@@ -18,7 +18,7 @@ function readFile(relPath) {
   return fs.readFileSync(path.join(ROOT, relPath), 'utf8');
 }
 
-// Master Contract Manifest for the 26 RPC Functions
+// Master Contract Manifest for the 27 RPC Functions
 const CONTRACT_MANIFEST = {
   get_my_profile: {
     params: [],
@@ -201,6 +201,13 @@ const CONTRACT_MANIFEST = {
     publicAnon: false,
     securityDefiner: true,
     fileCall: 'js/api.js'
+  },
+  get_analytics_summary: {
+    params: [],
+    returnType: 'JSONB',
+    publicAnon: false,
+    securityDefiner: true,
+    fileCall: 'js/api.js'
   }
 };
 
@@ -262,7 +269,7 @@ for (const [fnName, calls] of foundRpcCalls.entries()) {
   }
 }
 
-// 3. Verify that all 26 Manifest RPCs are called or accounted for
+// 3. Verify that all Manifest RPCs are called or accounted for
 console.log('\n[3/4] Ensuring full manifest coverage...');
 const manifestKeys = Object.keys(CONTRACT_MANIFEST);
 for (const fnName of manifestKeys) {
@@ -315,6 +322,13 @@ if (!reconcileFile) {
   }
 }
 
+if (!combinedMigrations.includes('REVOKE ALL ON FUNCTION public.get_analytics_summary() FROM PUBLIC, anon') ||
+    !combinedMigrations.includes('GRANT EXECUTE ON FUNCTION public.get_analytics_summary() TO authenticated')) {
+  logFail('get_analytics_summary must revoke execution from PUBLIC, anon and grant only to authenticated');
+} else {
+  logPass('get_analytics_summary private grant boundary confirmed.');
+}
+
 // Summary
 console.log('\n----------------------------------------');
 if (errors.length > 0) {
@@ -323,6 +337,6 @@ if (errors.length > 0) {
   console.log('\n----------------------------------------\n');
   process.exit(1);
 } else {
-  console.log(`✅ All 26 RPC functions, parameters, grants, and migrations are 100% synchronized!\n`);
+  console.log(`✅ All ${manifestKeys.length} RPC functions, parameters, grants, and migrations are 100% synchronized!\n`);
   process.exit(0);
 }
